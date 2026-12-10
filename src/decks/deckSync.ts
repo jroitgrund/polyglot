@@ -56,11 +56,29 @@ export async function checkedDecks(deckIds: readonly string[]): Promise<void> {
   );
 }
 
-/** Runs one sync at a time, so a deletion never runs with a download of the same deck. */
+/**
+ * Runs one sync at a time, so a deletion never runs with a download of the same deck. If the sync
+ * fails, each added deck with no download fails with it, so the loaders that wait for the deck
+ * resolve, and the deck shows "Retry".
+ */
 function scheduleSync(): void {
   syncQueue = syncQueue.then(syncDecks).catch((error: unknown) => {
-    console.warn(error);
+    failWaitingDecks(errorMessage(error));
   });
+}
+
+function failWaitingDecks(message: string): void {
+  useDeckStore.setState((state) => ({
+    downloads: {
+      ...Object.fromEntries(
+        addedIds(useAppStore.getState().decks).map((deckId) => [
+          deckId,
+          { kind: "failed", message } as const,
+        ]),
+      ),
+      ...state.downloads,
+    },
+  }));
 }
 
 async function syncDecks(): Promise<void> {

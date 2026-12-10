@@ -239,6 +239,8 @@ Prebuilt decks are not user state.
   same time as a download of the same deck, and the files of a deck that the user removed during
   its download are deleted when the download ends.
 - After the first failed file, a download fetches no other file, and ends as failed with "Retry".
+- If the sync fails, for example because Cache Storage refuses it, each added deck with no
+  download ends as failed with "Retry".
 - A download stops when the user removes the deck. It then ends with no download state, so the
   next sync plans the deck from the user data, also if the user added the deck again.
 - An added deck shows in "Your decks" with its download progress, or with "Retry" after a failed
