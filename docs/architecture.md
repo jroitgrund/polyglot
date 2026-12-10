@@ -404,8 +404,15 @@ iOS:
 
 ## Visual identity
 
-`PRODUCT.md` holds the product facts for design work. The app is phone only, portrait. On a wide
-screen it shows the phone column in the center, with blurred pastel color on the sides.
+`PRODUCT.md` holds the product facts for design work. The app is phone only, portrait:
+
+- The phone column is at most 440px wide, the width of the widest phone in portrait. So the app
+  needs no width breakpoint: a phone fills the column, and a wider screen shows the column in the
+  center, with blurred pastel color on the sides.
+- A phone in landscape (coarse pointer, at most 500px high) shows only "Turn your phone upright
+  to use Polyglot". The app stays mounted under it, so the review keeps its state.
+- The viewport uses `viewport-fit=cover`, so the ground color fills the screen behind the notch and
+  the home indicator. The screens pad their edges with the `safe-area-inset` values.
 
 The look is the Rosetta stone: a card is one text in stacked bands (registers) on a lilac slab.
 The prompt band is white. The answer bands wipe in below it on reveal.
