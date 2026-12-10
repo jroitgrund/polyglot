@@ -3,16 +3,14 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { limitAsync, partition } from "es-toolkit";
-import { type Freshness, deckFile } from "../src/core/deckFiles.ts";
+import { limitAsync } from "es-toolkit";
+import { deckFilePath } from "../src/core/deckFiles.ts";
 
 const BUCKET = "polyglot-decks";
 const PARALLEL_UPLOADS = 8;
 
-const CACHE_CONTROL: Readonly<Record<Freshness, string>> = {
-  mutable: "no-cache",
-  immutable: "public, max-age=31536000, immutable",
-};
+// A deck file never changes at its URL.
+const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   ".csv": "text/csv; charset=utf-8",
@@ -26,7 +24,7 @@ if (deckId === undefined) {
 const folder = path.join(import.meta.dirname, "..", "decks", deckId);
 
 async function upload(id: string, name: string): Promise<void> {
-  const file = deckFile(id, name);
+  const filePath = deckFilePath(id, name);
   const contentType = CONTENT_TYPES[path.extname(name)];
   if (contentType === undefined) {
     throw new Error(`${name}: unknown file type`);
@@ -39,27 +37,21 @@ async function upload(id: string, name: string): Promise<void> {
       "r2",
       "object",
       "put",
-      `${BUCKET}/${file.path}`,
+      `${BUCKET}/${filePath}`,
       "--remote",
       `--file=${path.join(folder, name)}`,
       `--content-type=${contentType}`,
-      `--cache-control=${CACHE_CONTROL[file.freshness]}`,
+      `--cache-control=${CACHE_CONTROL}`,
     ],
     { stdio: ["ignore", "ignore", "inherit"] },
   );
   const exit: readonly unknown[] = await once(wrangler, "exit");
   const code = exit[0];
   if (code !== 0) {
-    throw new Error(`${file.path}: wrangler exited with ${String(code)}`);
+    throw new Error(`${filePath}: wrangler exited with ${String(code)}`);
   }
-  console.log(file.path);
+  console.log(filePath);
 }
 
-// The new cards.csv names the new audio, so the audio must be in the bucket before it.
-const [audio, cards] = partition(
-  await readdir(folder),
-  (name) => deckFile(deckId, name).freshness === "immutable",
-);
 const uploadLimited = limitAsync(upload, PARALLEL_UPLOADS);
-await Promise.all(audio.map((name) => uploadLimited(deckId, name)));
-await Promise.all(cards.map((name) => uploadLimited(deckId, name)));
+await Promise.all((await readdir(folder)).map((name) => uploadLimited(deckId, name)));

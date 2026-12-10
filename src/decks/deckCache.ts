@@ -3,10 +3,8 @@ import type { Deck, DeckInfo, DeckParseResult } from "../core/deck.ts";
 import { parseDeck } from "../core/deck.ts";
 import {
   CARDS_FILE,
-  type DeckFile,
   type DownloadState,
-  type Freshness,
-  deckFile,
+  deckFilePath,
   deckFiles,
   downloadState,
   downloadedFraction,
@@ -17,13 +15,13 @@ const CACHE_NAME = "polyglot-decks";
 const PARALLEL_DOWNLOADS = 6;
 
 export async function loadDeck(info: DeckInfo): Promise<DeckParseResult> {
-  const response = await fetchDeckFile(deckFile(info.id, CARDS_FILE));
+  const response = await fetchDeckFile(deckFilePath(info.id, CARDS_FILE));
   return parseDeck(await response.text());
 }
 
 /** Safari asks for audio with Range requests, which a cached response does not answer. */
 export async function loadAudio(info: DeckInfo, name: string): Promise<Blob> {
-  const response = await fetchDeckFile(deckFile(info.id, name));
+  const response = await fetchDeckFile(deckFilePath(info.id, name));
   return response.blob();
 }
 
@@ -55,33 +53,14 @@ export async function downloadDeck(
   );
 }
 
-const STRATEGIES: Readonly<Record<Freshness, (cache: Cache, url: string) => Promise<Response>>> = {
-  mutable: networkFirst,
-  immutable: cacheFirst,
-};
-
-async function fetchDeckFile(file: DeckFile): Promise<Response> {
+/** A deck file never changes at its URL, so the cache serves it forever once it has it. */
+async function fetchDeckFile(path: string): Promise<Response> {
   const cache = await caches.open(CACHE_NAME);
-  return STRATEGIES[file.freshness](cache, new URL(file.path, DECKS_URL).href);
-}
-
-async function networkFirst(cache: Cache, url: string): Promise<Response> {
-  try {
-    return await fetchAndCache(cache, url);
-  } catch (error) {
-    const cached = await cache.match(url);
-    if (cached === undefined) {
-      throw error;
-    }
+  const url = new URL(path, DECKS_URL).href;
+  const cached = await cache.match(url);
+  if (cached !== undefined) {
     return cached;
   }
-}
-
-async function cacheFirst(cache: Cache, url: string): Promise<Response> {
-  return (await cache.match(url)) ?? fetchAndCache(cache, url);
-}
-
-async function fetchAndCache(cache: Cache, url: string): Promise<Response> {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`${url}: HTTP ${String(response.status)}`);

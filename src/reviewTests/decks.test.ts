@@ -24,23 +24,16 @@ describe.each(DECKS)("deck $name", ({ id }) => {
 
   test("needs its cards file and each audio file once", () => {
     const audio = uniq(compact(deck.cards.map((card) => card.row.audio)));
-    expect(files.map((file) => file.path)).toEqual([
-      `${id}/cards.csv`,
-      ...audio.map((name) => `${id}/${name}`),
-    ]);
-    expect(files.map((file) => file.freshness)).toEqual([
-      "mutable",
-      ...audio.map(() => "immutable"),
-    ]);
+    expect(files).toEqual([`${id}/cards.csv`, ...audio.map((name) => `${id}/${name}`)]);
   });
 
   test("downloads only the files that the cache does not have", () => {
     const [cards, ...audio] = files;
-    const state = downloadState(files, new Set([defined(cards).path]));
+    const state = downloadState(files, new Set([defined(cards)]));
     expect(state).toEqual({ kind: "incomplete", missing: audio, total: files.length });
     expect(downloadedFraction(state, 0)).toBe(1 / files.length);
     expect(downloadedFraction(state, audio.length)).toBe(1);
-    expect(downloadState(files, new Set(files.map((file) => file.path)))).toEqual({
+    expect(downloadState(files, new Set(files))).toEqual({
       kind: "downloaded",
     });
   });

@@ -152,15 +152,13 @@ Prebuilt decks are not user state.
   bucket.
 - `node scripts/uploadDeck.ts <deck UUID>` uploads the folder to the bucket with
   `wrangler r2 object put`. A person runs it on their machine, signed in with `wrangler login`. CI
-  does not upload decks. It uploads `cards.csv` last, because the new `cards.csv` names the new
-  audio files, which must already be in the bucket.
-- The upload gives `cards.csv` the header `Cache-Control: no-cache`, because it changes in place. It
-  gives each audio file `immutable` and a one-year `max-age`, because a new recording gets a new
-  name.
+  does not upload decks.
+- A deck has one version. Its files never change at their URL. The upload gives each file the
+  header `Cache-Control: public, max-age=31536000, immutable`.
 - The page caches the deck files itself, in the Cache Storage cache `polyglot-decks`, through
   `src/decks/deckCache.ts`. The service worker does not touch them:
-  - `cards.csv` comes from the network first. The cached copy is used only when the fetch fails.
-  - Each audio file comes from the cache first. The network is used only at the first fetch.
+  - Each file comes from the cache first. The network is used only at the first fetch, and the
+    cache then keeps the file forever.
   - "Download" fetches every file of the deck that the cache does not have, so the deck works
     offline.
 - The app calls `navigator.storage.persist()`, so the browser does not delete the cache when disk
@@ -187,7 +185,7 @@ Prebuilt decks are not user state.
 - Text has two kinds: the text and the note. Neither language ranks above the other. There is no
   inline markup. A note can hold line breaks.
 - The audio file is `<id>-<hash>.m4a` (AAC, about 32 kbit/s mono). A new recording gets a new hash,
-  so a new URL, and the cache never serves the old recording.
+  so a new URL.
 - The audio belongs to the foreign side.
 
 Each value of `cards` is one card:
@@ -304,7 +302,7 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 | `session.ts`   | The session: which card shows next, what an answer changes, the "more" buttons. |
 | `face.ts`      | What each card shows before and after the reveal.                               |
 | `catalog.ts`   | The list of decks.                                                              |
-| `deckFiles.ts` | The files of a deck, which can change, and which the cache misses.              |
+| `deckFiles.ts` | The files of a deck, and the files that the cache does not have.                |
 
 - Each core function is pure: data in, data out. The core reads no clock, no randomness, no
   storage and no network. The caller passes the time.
