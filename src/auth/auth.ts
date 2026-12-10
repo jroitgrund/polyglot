@@ -47,11 +47,9 @@ export function isSignInCallback(search: string): boolean {
   return searchParams.has("state") && (searchParams.has("code") || searchParams.has("error"));
 }
 
-async function completeSignIn(): Promise<User | undefined> {
+async function completeSignIn(): Promise<User> {
   try {
     return await userManager.signinRedirectCallback();
-  } catch {
-    return undefined;
   } finally {
     window.history.replaceState(null, "", "/");
   }

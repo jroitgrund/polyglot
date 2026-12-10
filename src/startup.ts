@@ -1,10 +1,9 @@
-import { getAccessToken, restoreSession } from "./auth/auth.ts";
-import type { AppData } from "./storage/appData.ts";
-import { loadAppData } from "./storage/drive.ts";
+import { restoreSession } from "./auth/auth.ts";
+import { useAppStore } from "./store.ts";
 
 export type Startup =
   | { readonly kind: "signedOut" }
-  | { readonly kind: "ready"; readonly email: string; readonly appData: AppData }
+  | { readonly kind: "ready"; readonly email: string }
   | { readonly kind: "failed"; readonly message: string };
 
 export async function startApp(): Promise<Startup> {
@@ -13,8 +12,8 @@ export async function startApp(): Promise<Startup> {
     if (session === undefined) {
       return { kind: "signedOut" };
     }
-    const { data } = await loadAppData(await getAccessToken());
-    return { kind: "ready", email: session.email, appData: data };
+    await useAppStore.persist.rehydrate();
+    return { kind: "ready", email: session.email };
   } catch (error) {
     return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
   }

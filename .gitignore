@@ -35,3 +35,4 @@ UP-TO-YOU.md
 
 # agent-browser profile with the signed-in Google session, local only
 .agent-browser-profile
+.agent-browser-session.json

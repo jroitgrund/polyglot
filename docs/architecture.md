@@ -87,15 +87,23 @@ When the app loads (`src/startup.ts`), before the first render:
 1. If the URL is the redirect back from Google, the app redeems the code. Otherwise it reads the
    stored user, and renews the access token if it expired.
 2. If there is no user, the app shows the sign-in page.
-3. The app reads `polyglot-data` and parses it with a Zod schema.
-4. If the file does not exist, or does not parse, the app writes a new file with the default data.
+3. The Zustand store hydrates through the sync storage (see below). When the storage reads Drive,
+   it parses `polyglot-data` with a Zod schema. If the file does not exist, or does not parse, it
+   writes a new file with the default data.
 
 Sync between devices:
 
-- The Drive file holds the full state, and the last write wins.
-- The Zustand `persist` middleware reads and writes the Drive file, through a custom storage.
-- `localStorage` holds a copy on the device, as a cache and an outbox for changes that are not yet
-  on Drive.
+- The Drive file holds the full state, and the last write wins. If two devices change the state
+  offline, the device that reaches Drive last erases the changes of the other.
+- The Zustand store (`src/store.ts`) uses the `persist` middleware with the custom storage
+  `src/storage/syncStorage.ts`. The store hydrates only after sign-in.
+- `localStorage` holds a copy of the state on the device, and the flag `polyglot-unsynced`. The
+  flag means that the local copy has changes that Drive does not have yet.
+- On each change, the storage writes the local copy and sets the flag at once. It writes Drive 2
+  seconds after the last change. When the Drive write succeeds, it clears the flag. When it fails,
+  it tries again at the next change and when the browser goes back online.
+- At start, if the flag is set, the local copy wins and goes to Drive. If the flag is not set, Drive
+  wins and goes to the local copy. If Drive cannot be reached, the app starts from the local copy.
 
 For now the data holds only a schema version: `{ version: 1 }`.
 

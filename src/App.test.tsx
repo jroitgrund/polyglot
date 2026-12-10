@@ -25,7 +25,7 @@ test("shows only the sign-in button to a signed-out user", async () => {
 });
 
 test("shows the app to a signed-in user", async () => {
-  await renderApp({ kind: "ready", email: "ada@example.com", appData: { version: 1 } });
+  await renderApp({ kind: "ready", email: "ada@example.com" });
   expect(await screen.findByText("Signed in as ada@example.com.")).toBeDefined();
 });
 

@@ -12,32 +12,23 @@ const UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files";
 const MULTIPART_BOUNDARY = "polyglot-boundary";
 
 const fileListSchema = z.object({ files: z.array(z.object({ id: z.string() })) });
-const createdFileSchema = z.object({ id: z.string() });
 
-export interface StoredAppData {
-  readonly fileId: string;
-  readonly data: AppData;
+export async function loadAppData(accessToken: string): Promise<AppData> {
+  const fileId = await findAppDataFile(accessToken);
+  const data = fileId === undefined ? undefined : parseAppData(await readFile(accessToken, fileId));
+  if (data === undefined) {
+    await saveAppData(accessToken, DEFAULT_APP_DATA);
+    return DEFAULT_APP_DATA;
+  }
+  return data;
 }
 
-export async function loadAppData(accessToken: string): Promise<StoredAppData> {
+export async function saveAppData(accessToken: string, data: AppData): Promise<void> {
   const fileId = await findAppDataFile(accessToken);
   if (fileId === undefined) {
-    const createdId = await createAppDataFile(accessToken, DEFAULT_APP_DATA);
-    return { fileId: createdId, data: DEFAULT_APP_DATA };
+    await createAppDataFile(accessToken, data);
+    return;
   }
-  const data = parseAppData(await readFile(accessToken, fileId));
-  if (data === undefined) {
-    await saveAppData(accessToken, fileId, DEFAULT_APP_DATA);
-    return { fileId, data: DEFAULT_APP_DATA };
-  }
-  return { fileId, data };
-}
-
-export async function saveAppData(
-  accessToken: string,
-  fileId: string,
-  data: AppData,
-): Promise<void> {
   await driveFetch(accessToken, `${UPLOAD_URL}/${fileId}?uploadType=media`, {
     method: "PATCH",
     contentType: "application/json",
@@ -60,7 +51,7 @@ async function readFile(accessToken: string, fileId: string): Promise<string> {
   return response.text();
 }
 
-async function createAppDataFile(accessToken: string, data: AppData): Promise<string> {
+async function createAppDataFile(accessToken: string, data: AppData): Promise<void> {
   const metadata = JSON.stringify({ name: APP_DATA_FILE_NAME, parents: ["appDataFolder"] });
   const body = [
     `--${MULTIPART_BOUNDARY}`,
@@ -73,12 +64,11 @@ async function createAppDataFile(accessToken: string, data: AppData): Promise<st
     serializeAppData(data),
     `--${MULTIPART_BOUNDARY}--`,
   ].join("\r\n");
-  const response = await driveFetch(accessToken, `${UPLOAD_URL}?uploadType=multipart&fields=id`, {
+  await driveFetch(accessToken, `${UPLOAD_URL}?uploadType=multipart`, {
     method: "POST",
     contentType: `multipart/related; boundary=${MULTIPART_BOUNDARY}`,
     body,
   });
-  return createdFileSchema.parse(await response.json()).id;
 }
 
 interface DriveRequest {
