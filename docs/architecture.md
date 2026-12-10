@@ -51,8 +51,8 @@ The flow is authorization code with PKCE, in the browser. Google's token endpoin
 secret from the browser. That secret is then public by design: it lives in committed config, not
 in a GitHub secret.
 
-The OAuth client lives in the Google Cloud project `polyglot-517310`. Its client ID and secret are
-not yet set.
+The OAuth client lives in the Google Cloud project `polyglot-517310`. Its client ID is not yet
+set.
 
 ## Storage and sync
 

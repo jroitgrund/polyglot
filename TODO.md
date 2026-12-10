@@ -10,7 +10,7 @@ Planned work that is not done. Remove an item in the commit that completes it.
 
 ## Features
 
-- [ ] Get the Google OAuth client ID and secret from the user.
+- [ ] Get the Google OAuth client ID from the user. Ask for the secret only if Google requires it.
 - [ ] Google sign-in with `@azure/msal-browser`. First check that msal-browser works with Google's
       OIDC endpoints, and whether Google requires `client_secret` for the token exchange.
 - [ ] Storage module: read and save all state in the Drive `appDataFolder`.
