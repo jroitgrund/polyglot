@@ -101,9 +101,14 @@ The service worker must not interfere with development:
   build is live.
 - The `deploy` job runs in the GitHub environment `production`. Only `main` can deploy to this
   environment.
-- The environment holds the only secret of the repo: `CLOUDFLARE_API_TOKEN`, a token scoped to
-  "Workers Scripts: Edit" on this account. Cloudflare has no OIDC federation for GitHub Actions,
-  so a scoped API token is necessary. The account ID is not a secret, so it is in the workflow.
+- The environment holds the only secret of the repo: `CLOUDFLARE_API_TOKEN`, the custom token
+  `polyglot-deploy`, limited to this account. Its permissions:
+  - Account → Workers Scripts → Edit
+  - Account → Account Settings → Read
+  - User → User Details → Read
+  - User → Memberships → Read
+- Cloudflare has no OIDC federation for GitHub Actions, so a scoped API token is necessary. The
+  account ID is not a secret, so it is in the workflow.
 
 ## Repo and workflow
 
