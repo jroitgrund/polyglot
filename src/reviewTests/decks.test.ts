@@ -4,6 +4,7 @@ import { DECKS } from "../core/catalog.ts";
 import {
   CARDS_FILE,
   deckFilePath,
+  deckFilePathOf,
   deckFileUrl,
   deckFiles,
   downloadState,
@@ -40,6 +41,10 @@ describe.each(DECKS)("deck $name", ({ id, cardCount }) => {
   test("needs its cards file and each audio file once", () => {
     const audio = uniq(compact(deck.cards.map((card) => card.row.audio)));
     expect(files).toEqual([`${id}/cards.csv`, ...audio.map((name) => `${id}/${name}`)]);
+  });
+
+  test("finds the path of each file from its URL", () => {
+    expect(files.map((file) => deckFilePathOf(deckFileUrl(file)))).toEqual(files);
   });
 
   test("downloads only the files that the cache does not have", () => {

@@ -5,6 +5,7 @@ import {
   CARDS_FILE,
   type DownloadState,
   deckFilePath,
+  deckFilePathOf,
   deckFileUrl,
   deckFiles,
   downloadState,
@@ -36,23 +37,18 @@ export async function loadAudio(info: DeckInfo, name: string): Promise<Blob> {
 }
 
 export async function deckDownloadState(info: DeckInfo, deck: Deck): Promise<DownloadState> {
-  const cache = await caches.open(CACHE_NAME);
-  const cachedPaths = (await cache.keys()).map((request) => pathOf(request.url));
-  return downloadState(deckFiles(info.id, deck), new Set(cachedPaths));
+  return downloadState(deckFiles(info.id, deck), new Set(await cachedPaths()));
 }
 
 /** The decks that have at least one file in the cache. */
 export async function cachedDeckIds(): Promise<ReadonlySet<string>> {
-  const cache = await caches.open(CACHE_NAME);
-  return new Set((await cache.keys()).map((request) => pathDeckId(pathOf(request.url))));
+  return new Set((await cachedPaths()).map((path) => pathDeckId(path)));
 }
 
 export async function deleteDeckFiles(deckIds: ReadonlySet<string>): Promise<void> {
   const cache = await caches.open(CACHE_NAME);
-  const files = (await cache.keys()).filter((request) =>
-    deckIds.has(pathDeckId(pathOf(request.url))),
-  );
-  await Promise.all(files.map((request) => cache.delete(request)));
+  const files = (await cachedPaths()).filter((path) => deckIds.has(pathDeckId(path)));
+  await Promise.all(files.map((path) => cache.delete(deckFileUrl(path))));
 }
 
 export interface DownloadCallbacks {
@@ -125,7 +121,7 @@ async function readFile(path: string): Promise<Response> {
   return response;
 }
 
-/** The path of a cached deck file, relative to the root of the deck bucket. */
-function pathOf(url: string): string {
-  return new URL(url).pathname.slice(1);
+async function cachedPaths(): Promise<readonly string[]> {
+  const cache = await caches.open(CACHE_NAME);
+  return (await cache.keys()).flatMap((request) => deckFilePathOf(request.url) ?? []);
 }

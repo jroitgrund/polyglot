@@ -23,6 +23,11 @@ export function deckFileUrl(path: string): string {
   return new URL(path, DECKS_URL).href;
 }
 
+/** The inverse of `deckFileUrl`. Undefined for a URL outside the deck bucket. */
+export function deckFilePathOf(url: string): string | undefined {
+  return url.startsWith(DECKS_URL) ? url.slice(DECKS_URL.length) : undefined;
+}
+
 /** The deck of a path relative to the root of the deck bucket: its first folder. */
 export function pathDeckId(path: string): string {
   const [deckId = ""] = path.split("/", 1);
