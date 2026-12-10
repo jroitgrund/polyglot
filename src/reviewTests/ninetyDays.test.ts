@@ -1,11 +1,11 @@
 import { subDays } from "date-fns";
-import { uniqBy, windowed } from "es-toolkit";
+import { uniq, uniqBy, windowed } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import type { CardKind } from "../core/deck.ts";
 import { dayOf } from "../core/day.ts";
 import type { CardProgress } from "../core/progress.ts";
 import { session } from "../core/session.ts";
-import { at, deckOf, defined, ids, lastDay, newFlags, studyDays } from "./simulation.ts";
+import { at, deckOf, defined, dueAt, ids, lastDay, newFlags, studyDays } from "./simulation.ts";
 
 const ROW_KINDS: readonly (readonly CardKind[])[] = [["read", "say"], ["listen", "say"], ["say"]];
 
@@ -62,6 +62,13 @@ describe("90 days of daily sessions: order and spacing", () => {
     expect(mixedDays.length).toBeGreaterThan(5);
     expect(halves.filter((half: readonly boolean[]) => !half.includes(true))).toEqual([]);
     expect(halves.filter((half: readonly boolean[]) => !half.includes(false))).toEqual([]);
+  });
+
+  test("spreads the cards learned on the same day across several days", () => {
+    const firstDay = defined(history[0]).answers.map((given) => given.card);
+    const progress = defined(history[29]).progress;
+    const dueDays = uniq(firstDay.map((card) => dayOf(dueAt(progress, card)).key));
+    expect(dueDays.length).toBeGreaterThan(1);
   });
 
   test("spaces the reviews of a remembered card further each time", () => {
