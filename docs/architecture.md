@@ -16,6 +16,8 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 - Cloud sync uses the user's own Google Drive (see [Storage](#storage-and-sync)), so the app needs
   no backend of its own.
 - The repo has exactly one secret: the Cloudflare API token for deploys.
+- App config, such as the OAuth client ID, is TypeScript constants in the source. The app has no
+  env var or secret system.
 
 ## Stack
 
