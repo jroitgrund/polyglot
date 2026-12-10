@@ -211,10 +211,12 @@ Prebuilt decks are not user state.
   header `Cache-Control: public, max-age=31536000, immutable`.
 - The page caches the deck files itself, in the Cache Storage cache `polyglot-decks`, through
   `src/decks/deckCache.ts`. The service worker does not touch them:
-  - Each file comes from the cache first. The network is used only at the first fetch, and the
-    cache then keeps the file forever.
   - The download of a deck fetches every file of the deck that the cache does not have, so the
-    deck works offline.
+    deck works offline. It fetches `cards.csv` first, because it needs the cards to know the
+    audio files. The cache then keeps each file forever.
+  - The download is the only code that fetches a deck file from the network. The review reads
+    the files from the cache only. If the browser deletes the cache during a review, the audio
+    does not play, and the deck sync downloads the deck again at the next start.
 - The app calls `navigator.storage.persist()`, so the browser does not delete the cache when disk
   space is low.
 - Safari asks for audio with `Range` requests, and a cached full response does not answer them. So

@@ -15,14 +15,23 @@ import {
 const CACHE_NAME = "polyglot-decks";
 const PARALLEL_DOWNLOADS = 6;
 
+/** The download needs the cards before it knows the audio files, so this downloads them first. */
 export async function loadDeck(info: DeckInfo): Promise<DeckParseResult> {
-  const response = await fetchDeckFile(deckFilePath(info.id, CARDS_FILE));
+  const path = deckFilePath(info.id, CARDS_FILE);
+  const cache = await caches.open(CACHE_NAME);
+  if ((await cache.match(deckFileUrl(path))) === undefined) {
+    await downloadFile(path);
+  }
+  const response = await readFile(path);
   return parseDeck(await response.text());
 }
 
-/** Safari asks for audio with Range requests, which a cached response does not answer. */
+/**
+ * A review starts only when the cache holds all the files of the deck. Safari asks for audio with
+ * Range requests, which a cached response does not answer, so the caller plays the blob.
+ */
 export async function loadAudio(info: DeckInfo, name: string): Promise<Blob> {
-  const response = await fetchDeckFile(deckFilePath(info.id, name));
+  const response = await readFile(deckFilePath(info.id, name));
   return response.blob();
 }
 
@@ -78,7 +87,7 @@ export async function downloadDeck(
       if (!callbacks.isWanted()) {
         throw new Error(`The download of ${info.name} stopped.`);
       }
-      await fetchDeckFile(file);
+      await downloadFile(file);
     } catch (error) {
       failures.push(error instanceof Error ? error : new Error(String(error)));
       return;
@@ -95,19 +104,24 @@ export async function downloadDeck(
   }
 }
 
-/** A deck file never changes at its URL, so the cache serves it forever once it has it. */
-async function fetchDeckFile(path: string): Promise<Response> {
-  const cache = await caches.open(CACHE_NAME);
+/** A deck file never changes at its URL, so the cache keeps it forever. */
+async function downloadFile(path: string): Promise<void> {
   const url = deckFileUrl(path);
-  const cached = await cache.match(url);
-  if (cached !== undefined) {
-    return cached;
-  }
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`${url}: HTTP ${String(response.status)}`);
   }
-  await cache.put(url, response.clone());
+  const cache = await caches.open(CACHE_NAME);
+  await cache.put(url, response);
+}
+
+async function readFile(path: string): Promise<Response> {
+  const cache = await caches.open(CACHE_NAME);
+  const url = deckFileUrl(path);
+  const response = await cache.match(url);
+  if (response === undefined) {
+    throw new Error(`${url} is not in the cache.`);
+  }
   return response;
 }
 
