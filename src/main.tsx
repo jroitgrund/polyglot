@@ -10,11 +10,6 @@ if (!root) {
   throw new Error("index.html has no #root element");
 }
 
-// After a sign-out the app restarts, as if it never had a session.
-onSignOut(() => {
-  window.location.reload();
-});
-
 const startup = startApp();
 
 createRoot(root).render(
@@ -24,3 +19,10 @@ createRoot(root).render(
     </Suspense>
   </StrictMode>,
 );
+
+// After a sign-out the app restarts, as if it never had a session. Startup itself can delete the
+// session, for a failed sign-in, and must then keep its error on the screen.
+await startup;
+onSignOut(() => {
+  window.location.reload();
+});

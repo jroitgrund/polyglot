@@ -3,6 +3,7 @@ import {
   GOOGLE_AUTHORITY,
   GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET,
+  GOOGLE_DRIVE_SCOPE,
   GOOGLE_SCOPES,
 } from "./googleClient.ts";
 
@@ -10,6 +11,11 @@ export interface Session {
   readonly userId: string;
   readonly email: string;
 }
+
+export type SessionResult =
+  | { readonly kind: "signedIn"; readonly session: Session }
+  | { readonly kind: "signedOut" }
+  | { readonly kind: "signInFailed"; readonly message: string };
 
 export interface AuthorizedRequest {
   readonly method?: "PATCH" | "POST";
@@ -35,13 +41,12 @@ export async function signIn(): Promise<void> {
   await userManager.signinRedirect();
 }
 
-export async function restoreSession(): Promise<Session | undefined> {
-  const user = isSignInCallback(window.location.search)
-    ? await completeSignIn()
-    : await userManager.getUser();
-  return user === null
-    ? undefined
-    : { userId: user.profile.sub, email: user.profile.email ?? user.profile.sub };
+export async function restoreSession(): Promise<SessionResult> {
+  if (isSignInCallback(window.location.search)) {
+    return completeSignIn();
+  }
+  const user = await userManager.getUser();
+  return user === null ? { kind: "signedOut" } : signedIn(user.profile.sub, user.profile.email);
 }
 
 export function onSignOut(listener: () => void): void {
@@ -65,12 +70,38 @@ export function isSignInCallback(search: string): boolean {
   return searchParams.has("state") && (searchParams.has("code") || searchParams.has("error"));
 }
 
-async function completeSignIn(): Promise<User> {
+export function grantsDriveAccess(scopes: readonly string[]): boolean {
+  return scopes.includes(GOOGLE_DRIVE_SCOPE);
+}
+
+async function completeSignIn(): Promise<SessionResult> {
+  const user = await redeemSignInCode();
+  if (user instanceof Error) {
+    return { kind: "signInFailed", message: user.message };
+  }
+  // Google lets the user refuse one scope on the consent screen. Without Drive the app cannot work.
+  if (!grantsDriveAccess(user.scopes)) {
+    await userManager.removeUser();
+    return {
+      kind: "signInFailed",
+      message: "Polyglot needs access to its own data in your Google Drive. Sign in, and allow it.",
+    };
+  }
+  return signedIn(user.profile.sub, user.profile.email);
+}
+
+async function redeemSignInCode(): Promise<User | Error> {
   try {
     return await userManager.signinRedirectCallback();
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
   } finally {
     window.history.replaceState(null, "", "/");
   }
+}
+
+function signedIn(userId: string, email: string | undefined): SessionResult {
+  return { kind: "signedIn", session: { userId, email: email ?? userId } };
 }
 
 async function renewAccessToken(): Promise<string> {

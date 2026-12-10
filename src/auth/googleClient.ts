@@ -7,9 +7,6 @@ export const GOOGLE_CLIENT_ID =
 // browser app the secret cannot stay hidden, so it is public by design.
 export const GOOGLE_CLIENT_SECRET = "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";
 
-export const GOOGLE_SCOPES = [
-  "openid",
-  "email",
-  "profile",
-  "https://www.googleapis.com/auth/drive.appdata",
-];
+export const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+
+export const GOOGLE_SCOPES = ["openid", "email", "profile", GOOGLE_DRIVE_SCOPE];

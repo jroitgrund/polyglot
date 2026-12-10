@@ -33,3 +33,9 @@ test("shows why the app could not start", async () => {
   await renderApp({ kind: "failed", message: "Drive API returned 403" });
   expect(await screen.findByRole("alert")).toBeDefined();
 });
+
+test("shows the sign-in button again after a failed sign-in", async () => {
+  await renderApp({ kind: "signInFailed", message: "access_denied" });
+  expect(screen.getByRole("alert").textContent).toBe("Sign-in failed: access_denied");
+  expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeDefined();
+});

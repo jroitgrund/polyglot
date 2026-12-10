@@ -62,6 +62,10 @@ The app asks for `access_type=offline` and `prompt=consent`, because Google retu
 only for offline access, and only when the user sees the consent screen. oidc-client-ts keeps the
 user and its tokens in `localStorage`, so the session survives a reload.
 
+Google lets the user refuse a scope on the consent screen. If the granted scopes do not include
+`drive.appdata`, the sign-in fails: the app deletes the tokens and shows the sign-in page with the
+error. A failed code exchange also shows the sign-in page with the error.
+
 `authorizedFetch` in `src/auth/auth.ts` sends every Drive request:
 
 1. It sends the request with the stored access token, and assumes that the token is valid.

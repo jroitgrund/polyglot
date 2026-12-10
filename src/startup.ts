@@ -4,15 +4,17 @@ import { useAppStore } from "./store.ts";
 
 export type Startup =
   | { readonly kind: "signedOut" }
+  | { readonly kind: "signInFailed"; readonly message: string }
   | { readonly kind: "ready"; readonly email: string }
   | { readonly kind: "failed"; readonly message: string };
 
 export async function startApp(): Promise<Startup> {
   try {
-    const session = await restoreSession();
-    if (session === undefined) {
-      return { kind: "signedOut" };
+    const result = await restoreSession();
+    if (result.kind !== "signedIn") {
+      return result;
     }
+    const { session } = result;
     claimLocalCopy(session.userId);
     await useAppStore.persist.rehydrate();
     return { kind: "ready", email: session.email };
