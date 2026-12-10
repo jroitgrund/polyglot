@@ -229,6 +229,13 @@ The app shows one deck at a time. Each deck has its own daily session.
   the other, so the second sibling of a day gets a "Remembered" from short-term memory, and FSRS
   then gives it too long an interval.
 - Intervals have fuzz, so the cards learned on the same day spread across several days.
+- When the session ends, two buttons give more cards:
+  - "More new cards" adds the next 10 new cards to the session.
+  - "Review ahead" adds the 10 not-due cards with the earliest due date. The app records each
+    answer with FSRS, which gives an early review a smaller stability gain, so the card moves
+    later, but less far than after a review on time. The sibling rule applies. Cards that the user
+    reviewed today do not show: a second "Remembered" on the same day gives too long an interval,
+    as with siblings.
 - A day starts at 4 am local time.
 - A card that fails often gets no special handling.
 - Audio plays when its side shows, with a replay button.
