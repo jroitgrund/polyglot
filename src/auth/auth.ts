@@ -12,10 +12,9 @@ export interface Session {
   readonly email: string;
 }
 
-export type SessionResult =
-  | { readonly kind: "signedIn"; readonly session: Session }
-  | { readonly kind: "signedOut" }
-  | { readonly kind: "signInFailed"; readonly message: string };
+export type SignInResult =
+  | { readonly kind: "signedIn" }
+  | { readonly kind: "failed"; readonly message: string };
 
 export interface AuthorizedRequest {
   readonly method?: "PATCH" | "POST";
@@ -41,12 +40,11 @@ export async function signIn(): Promise<void> {
   await userManager.signinRedirect();
 }
 
-export async function restoreSession(): Promise<SessionResult> {
-  if (isSignInCallback(window.location.search)) {
-    return completeSignIn();
-  }
+export async function currentSession(): Promise<Session | undefined> {
   const user = await userManager.getUser();
-  return user === null ? { kind: "signedOut" } : signedIn(user.profile.sub, user.profile.email);
+  return user === null
+    ? undefined
+    : { userId: user.profile.sub, email: user.profile.email ?? user.profile.sub };
 }
 
 export function onSignOut(listener: () => void): void {
@@ -74,34 +72,29 @@ export function grantsDriveAccess(scopes: readonly string[]): boolean {
   return scopes.includes(GOOGLE_DRIVE_SCOPE);
 }
 
-async function completeSignIn(): Promise<SessionResult> {
-  const user = await redeemSignInCode();
+export async function completeSignIn(url: string): Promise<SignInResult> {
+  const user = await redeemSignInCode(url);
   if (user instanceof Error) {
-    return { kind: "signInFailed", message: user.message };
+    return { kind: "failed", message: user.message };
   }
   // Google lets the user refuse one scope on the consent screen. Without Drive the app cannot work.
   if (!grantsDriveAccess(user.scopes)) {
-    await userManager.removeUser();
+    // storeUser, not removeUser: this is a failed sign-in, not a sign-out.
+    await userManager.storeUser(null);
     return {
-      kind: "signInFailed",
+      kind: "failed",
       message: "Polyglot needs access to its own data in your Google Drive. Sign in, and allow it.",
     };
   }
-  return signedIn(user.profile.sub, user.profile.email);
+  return { kind: "signedIn" };
 }
 
-async function redeemSignInCode(): Promise<User | Error> {
+async function redeemSignInCode(url: string): Promise<User | Error> {
   try {
-    return await userManager.signinRedirectCallback();
+    return await userManager.signinRedirectCallback(url);
   } catch (error) {
     return error instanceof Error ? error : new Error(String(error));
-  } finally {
-    window.history.replaceState(null, "", "/");
   }
-}
-
-function signedIn(userId: string, email: string | undefined): SessionResult {
-  return { kind: "signedIn", session: { userId, email: email ?? userId } };
 }
 
 async function renewAccessToken(): Promise<string> {

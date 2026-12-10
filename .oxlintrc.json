@@ -41,7 +41,12 @@
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
     "typescript/prefer-readonly-parameter-types": [
       "error",
-      { "allow": [{ "from": "lib", "name": "Promise" }] }
+      {
+        "allow": [
+          { "from": "lib", "name": "Promise" },
+          { "from": "package", "package": "react-router", "name": "LoaderFunctionArgs" }
+        ]
+      }
     ],
     "react/react-in-jsx-scope": "off",
     "react/rules-of-hooks": "error",
@@ -52,6 +57,14 @@
     {
       "files": ["vite.config.ts", "vitest.config.ts"],
       "rules": { "import/no-default-export": "off" }
+    },
+    {
+      "files": ["**/*.test.tsx"],
+      "rules": {
+        "react-perf/jsx-no-new-array-as-prop": "off",
+        "react-perf/jsx-no-new-object-as-prop": "off",
+        "react-perf/jsx-no-new-function-as-prop": "off"
+      }
     }
   ]
 }

@@ -27,6 +27,7 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 | Package manager     | pnpm, pinned with `packageManager` in `package.json`     |
 | Language            | TypeScript, strict                                       |
 | UI                  | React                                                    |
+| Routing             | React Router, data mode (loaders)                        |
 | State               | Zustand                                                  |
 | Validation          | Zod, at each boundary (for example data read from Drive) |
 | Build               | Vite 8 (Rolldown bundler)                                |
@@ -63,16 +64,17 @@ only for offline access, and only when the user sees the consent screen. oidc-cl
 user and its tokens in `localStorage`, so the session survives a reload.
 
 Google lets the user refuse a scope on the consent screen. If the granted scopes do not include
-`drive.appdata`, the sign-in fails: the app deletes the tokens and shows the sign-in page with the
-error. A failed code exchange also shows the sign-in page with the error.
+`drive.appdata`, the sign-in fails: the app deletes the tokens (`storeUser(null)`, which fires no
+`userUnloaded` event) and shows `/sign-in` with the error. A failed code exchange also shows
+`/sign-in` with the error.
 
 `authorizedFetch` in `src/auth/auth.ts` sends every Drive request:
 
 1. It sends the request with the stored access token, and assumes that the token is valid.
 2. If Drive answers 401, it renews the access token with the refresh token (`signinSilent` of
    oidc-client-ts), and sends the request again.
-3. If Google refuses the refresh token, it deletes the stored tokens (`removeUser`). Then the app
-   reloads, and shows the sign-in page as if it never had a session.
+3. If Google refuses the refresh token, it deletes the stored tokens (`removeUser`). oidc-client-ts
+   then fires its `userUnloaded` event, and the app goes to `/sign-in`.
 4. If the network fails, it keeps the tokens, so the app works offline.
 
 The OAuth client accepts the redirect URIs `http://localhost:5173/` and
@@ -81,6 +83,23 @@ with `/`.
 
 The OAuth client lives in the Google Cloud project `polyglot-517310`. Its client ID is public and
 is hardcoded in the app: `376693674625-7bk9s8b55hk5rl47sku769ecg78vdaja.apps.googleusercontent.com`.
+
+## Routes
+
+`src/routes.ts` lists the routes. Their loaders (`src/loaders.ts`) run before a route renders:
+
+- `/`, the app. Google redirects back to `/` after sign-in.
+  1. If the URL is the redirect back from Google, the loader redeems the code. On success it
+     redirects to `/`. On failure it redirects to `/sign-in?error=<message>`.
+  2. It reads the stored user, with no network request. If there is no user, it redirects to
+     `/sign-in`.
+  3. The first time, it hydrates the Zustand store through the sync storage (see below). When the
+     storage reads Drive, it parses `polyglot-data` with a Zod schema. If the file does not exist,
+     or does not parse, it writes a new file with the default data.
+- `/sign-in`, the "Sign in with Google" button, and the error of the last sign-in. If a user is
+  signed in, the loader redirects to `/`.
+
+If a loader throws, the route shows "The app could not start" with the error.
 
 ## Storage and sync
 
@@ -93,15 +112,6 @@ to it. It is the only code that calls the Drive API. `src/storage/appData.ts` ho
 the file name and the default data.
 
 All app data is one JSON file in `appDataFolder`. Its name is the constant `polyglot-data`.
-
-When the app loads (`src/startup.ts`), before the first render:
-
-1. If the URL is the redirect back from Google, the app redeems the code. Otherwise it reads the
-   stored user, with no network request.
-2. If there is no user, the app shows the sign-in page.
-3. The Zustand store hydrates through the sync storage (see below). When the storage reads Drive,
-   it parses `polyglot-data` with a Zod schema. If the file does not exist, or does not parse, it
-   writes a new file with the default data.
 
 Sync between devices:
 

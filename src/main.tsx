@@ -1,28 +1,24 @@
-import { StrictMode, Suspense } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App.tsx";
+import { createBrowserRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { onSignOut } from "./auth/auth.ts";
 import "./index.css";
-import { startApp } from "./startup.ts";
+import { routes } from "./routes.ts";
 
 const root = document.querySelector("#root");
 if (!root) {
   throw new Error("index.html has no #root element");
 }
 
-const startup = startApp();
+const router = createBrowserRouter(routes);
+
+onSignOut(() => {
+  void router.navigate("/sign-in");
+});
 
 createRoot(root).render(
   <StrictMode>
-    <Suspense>
-      <App startup={startup} />
-    </Suspense>
+    <RouterProvider router={router} />
   </StrictMode>,
 );
-
-// After a sign-out the app restarts, as if it never had a session. Startup itself can delete the
-// session, for a failed sign-in, and must then keep its error on the screen.
-await startup;
-onSignOut(() => {
-  window.location.reload();
-});
