@@ -19,22 +19,22 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 
 ## Stack
 
-| Concern | Choice |
-|---|---|
-| Runtime for tooling | Node 26 (current LTS), pinned in `.node-version` |
-| Package manager | pnpm, pinned with `packageManager` in `package.json` |
-| Language | TypeScript, strict |
-| UI | React |
-| State | Zustand |
-| Build | Vite 8 (Rolldown bundler) |
-| PWA | vite-plugin-pwa (not added yet) |
-| Lint | Oxlint, with type-aware rules through `oxlint-tsgolint` |
-| Format | oxfmt |
-| Tests | Vitest |
-| Auth | `@azure/msal-browser`, browser-only OIDC, Google only |
-| Storage | Google Drive `appDataFolder` |
-| Hosting | Cloudflare Pages |
-| CI/CD | GitHub Actions |
+| Concern             | Choice                                                  |
+| ------------------- | ------------------------------------------------------- |
+| Runtime for tooling | Node 26 (current LTS), pinned in `.node-version`        |
+| Package manager     | pnpm, pinned with `packageManager` in `package.json`    |
+| Language            | TypeScript, strict                                      |
+| UI                  | React                                                   |
+| State               | Zustand                                                 |
+| Build               | Vite 8 (Rolldown bundler)                               |
+| PWA                 | vite-plugin-pwa (not added yet)                         |
+| Lint                | Oxlint, with type-aware rules through `oxlint-tsgolint` |
+| Format              | oxfmt                                                   |
+| Tests               | Vitest                                                  |
+| Auth                | `@azure/msal-browser`, browser-only OIDC, Google only   |
+| Storage             | Google Drive `appDataFolder`                            |
+| Hosting             | Cloudflare Pages                                        |
+| CI/CD               | GitHub Actions                                          |
 
 ## Auth
 
