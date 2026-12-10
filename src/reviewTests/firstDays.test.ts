@@ -1,3 +1,4 @@
+import { differenceInHours } from "date-fns";
 import { describe, expect, test } from "vitest";
 import type { Card } from "../core/deck.ts";
 import { dayOf } from "../core/day.ts";
@@ -76,5 +77,29 @@ describe("day boundary", () => {
 
   test("starts a new day at 4 am", () => {
     expect(ids(session(deck, progress, at(2, 4)).queue)).toEqual(ids(deck.cards.slice(20, 40)));
+  });
+});
+
+describe.each([
+  { change: "summer time", month: 2, day: 29, hours: 23 },
+  { change: "winter time", month: 9, day: 25, hours: 25 },
+] as const)("day boundary on the change to $change", ({ month, day, hours }) => {
+  const deck = deckOf(60, () => ["say"]);
+  const evening = new Date(2026, month, day - 1, 20);
+  const { progress } = study(deck, EMPTY_DECK_PROGRESS, evening);
+
+  test(`makes the day before ${String(hours)} hours long`, () => {
+    const before = dayOf(evening);
+    expect(differenceInHours(before.end, before.start)).toBe(hours);
+  });
+
+  test("counts a session before 4 am for the day before", () => {
+    expect(session(deck, progress, new Date(2026, month, day, 3)).queue).toEqual([]);
+  });
+
+  test("starts a new day at 4 am", () => {
+    expect(ids(session(deck, progress, new Date(2026, month, day, 4)).queue)).toEqual(
+      ids(deck.cards.slice(20, 40)),
+    );
   });
 });

@@ -43,5 +43,7 @@ export default defineConfig({
   ],
   test: {
     environment: "jsdom",
+    // A time zone with daylight saving time, so the tests cover the day boundary on its change days.
+    env: { TZ: "Europe/Paris" },
   },
 });

@@ -493,7 +493,9 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 
 The tests in `src/reviewTests/` test the core as one pipeline, with no mocks: they parse a deck
 from CSV text, answer sessions with the real scheduler over simulated days, and save and load the
-progress through the Drive format between days, and merge the progress of two devices.
+progress through the Drive format between days, and merge the progress of two devices. They
+run in the time zone `Europe/Paris`, which has daylight saving time, so they cover the 4 am day
+boundary on the days of the time change.
 `decks.test.ts` fetches the `cards.csv` of each
 deck of the catalog from the bucket, and parses it. There are no unit tests of smaller parts.
 
