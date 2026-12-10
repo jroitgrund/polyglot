@@ -29,8 +29,8 @@ export interface DueDay {
 }
 
 export interface SessionResult {
-  /** The cards answered today. */
-  readonly answered: number;
+  /** The cards with a review today. */
+  readonly reviewed: number;
   /** The cards that got a "Forgot" today. */
   readonly forgotten: number;
 }
@@ -71,7 +71,7 @@ export function forecast(deck: Deck, progress: DeckProgress, now: Date): readonl
 export function sessionResult(deck: Deck, progress: DeckProgress, now: Date): SessionResult {
   const day = dayOf(now);
   return {
-    answered: deck.cards.filter((card) => answeredOn(progress, card, day)).length,
+    reviewed: deck.cards.filter((card) => answeredOn(progress, card, day)).length,
     forgotten: todayOf(progress, day).forgotten.length,
   };
 }

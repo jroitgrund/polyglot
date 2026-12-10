@@ -12,13 +12,13 @@ export function CardPage({
   info,
   scheduler,
   card,
-  answered,
+  done,
   total,
 }: Readonly<{
   info: DeckInfo;
   scheduler: Scheduler;
   card: Card;
-  answered: number;
+  done: number;
   total: number;
 }>) {
   const [revealed, setRevealed] = useState(false);
@@ -37,7 +37,7 @@ export function CardPage({
       face={face}
       languages={info.languages}
       revealed={revealed}
-      answered={answered}
+      done={done}
       total={total}
       onClose={handlers.close}
       onPlay={handlers.play}

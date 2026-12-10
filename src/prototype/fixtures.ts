@@ -100,4 +100,4 @@ export const cards: readonly CardFace[] = [
   },
 ];
 
-export const sessionResult: SessionResult = { answered: 37, forgotten: 6 };
+export const sessionResult: SessionResult = { reviewed: 37, forgotten: 6 };

@@ -21,7 +21,7 @@ export function ReviewScreen({
   face,
   languages,
   revealed,
-  answered,
+  done,
   total,
   onClose,
   onPlay,
@@ -32,8 +32,8 @@ export function ReviewScreen({
   face: CardFace;
   languages: Languages;
   revealed: boolean;
-  /** The cards of the session answered so far, and all the cards of the session. */
-  answered: number;
+  /** The cards of the session that are done, and all the cards of the session. */
+  done: number;
   total: number;
   onClose: () => void;
   onPlay: () => void;
@@ -43,10 +43,10 @@ export function ReviewScreen({
 }>) {
   return (
     <Screen>
-      <TopBar title={`${String(answered + 1)} of ${String(total)}`}>
+      <TopBar title={`${String(done + 1)} of ${String(total)}`}>
         <CloseButton label="Back to the decks" onClick={onClose} />
       </TopBar>
-      <SessionProgress answered={answered} total={total} />
+      <SessionProgress done={done} total={total} />
       <Content>
         <h1 className="scr-instruction">{face.instruction}</h1>
         <CardSlab face={face} languages={languages} revealed={revealed} onPlay={onPlay} />
@@ -92,10 +92,10 @@ function AnswerActions({
   );
 }
 
-function SessionProgress({ answered, total }: Readonly<{ answered: number; total: number }>) {
+function SessionProgress({ done, total }: Readonly<{ done: number; total: number }>) {
   const width = useMemo(
-    (): CSSProperties => ({ width: `${String((answered / Math.max(1, total)) * 100)}%` }),
-    [answered, total],
+    (): CSSProperties => ({ width: `${String((done / Math.max(1, total)) * 100)}%` }),
+    [done, total],
   );
   return (
     <div className="scr-progress" aria-hidden="true">

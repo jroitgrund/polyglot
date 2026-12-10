@@ -140,16 +140,16 @@ describe("session result and progress", () => {
   const { progress } = study(deck, EMPTY_DECK_PROGRESS, at(1), forgetFirstOnce);
 
   test("counts the cards answered today and the cards forgotten today", () => {
-    expect(sessionResult(deck, progress, at(1, 22))).toEqual({ answered: 20, forgotten: 1 });
+    expect(sessionResult(deck, progress, at(1, 22))).toEqual({ reviewed: 20, forgotten: 1 });
   });
 
   test("counts a card forgotten twice once", () => {
     const twice = answer(scheduler, progress, first, "forgot", at(1, 22));
-    expect(sessionResult(deck, twice, at(1, 22))).toEqual({ answered: 20, forgotten: 1 });
+    expect(sessionResult(deck, twice, at(1, 22))).toEqual({ reviewed: 20, forgotten: 1 });
   });
 
   test("starts from zero the next day", () => {
-    expect(sessionResult(deck, progress, at(2))).toEqual({ answered: 0, forgotten: 0 });
+    expect(sessionResult(deck, progress, at(2))).toEqual({ reviewed: 0, forgotten: 0 });
   });
 
   test("counts the done cards as the user answers, and keeps the total", () => {

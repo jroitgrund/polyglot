@@ -59,7 +59,7 @@ function ResultSlab({ result }: Readonly<{ result: SessionResult }>) {
     <Slab>
       <Band label="Today" lit>
         <BandNumber
-          value={result.answered}
+          value={result.reviewed}
           note={`cards reviewed · ${String(result.forgotten)} needed a second try`}
         />
       </Band>

@@ -126,7 +126,7 @@ function PrototypeReview({ nav }: Readonly<{ nav: Nav }>) {
       face={face}
       languages={darijaDeck.languages}
       revealed={nav.revealed}
-      answered={nav.card + 14}
+      done={nav.card + 14}
       total={37}
       onClose={nav.toDecks}
       onPlay={noop}

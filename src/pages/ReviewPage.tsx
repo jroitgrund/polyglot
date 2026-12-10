@@ -30,7 +30,7 @@ export function ReviewPage() {
       info={info}
       scheduler={scheduler}
       card={card}
-      answered={today.done}
+      done={today.done}
       total={today.done + today.queue.length}
     />
   );
