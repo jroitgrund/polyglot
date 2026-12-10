@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { DEFAULT_APP_DATA, parseAppData, serializeAppData } from "./appData.ts";
 
 test("parses saved app data", () => {
-  expect(parseAppData('{"version":1}')).toEqual({ version: 1 });
+  expect(parseAppData('{"version":1}')).toEqual({ version: 1, decks: {} });
 });
 
 test("rejects text that is not JSON", () => {

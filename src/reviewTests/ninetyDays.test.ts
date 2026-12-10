@@ -1,0 +1,75 @@
+import { describe, expect, test } from "vitest";
+import type { CardKind } from "../core/deck.ts";
+import { dayOf } from "../core/day.ts";
+import type { CardProgress } from "../core/progress.ts";
+import { session } from "../core/session.ts";
+import { at, deckOf, defined, ids, lastDay, newFlags, studyDays } from "./simulation.ts";
+
+const ROW_KINDS: readonly (readonly CardKind[])[] = [["read", "say"], ["listen", "say"], ["say"]];
+const DAY_MS = 24 * 3600 * 1000;
+
+const deck = deckOf(120, (index) => defined(ROW_KINDS[index % ROW_KINDS.length]));
+const history = studyDays(deck, 90);
+
+describe("90 days of daily sessions: new cards and siblings", () => {
+  test("introduces at most 20 new cards per day", () => {
+    const counts = history.map((day) => newFlags(day).filter(Boolean).length);
+    expect(counts.filter((count) => count > 20)).toEqual([]);
+  });
+
+  test("introduces every card", () => {
+    expect(Object.keys(lastDay(history).progress.cards)).toHaveLength(deck.cards.length);
+  });
+
+  test("never shows two siblings on the same day", () => {
+    const repeatedRows = history.filter(
+      (day) => new Set(day.answers.map((given) => given.card.row.id)).size < day.answers.length,
+    );
+    expect(repeatedRows).toEqual([]);
+  });
+
+  test("shows each due card on its due day, or one day later for a sibling", () => {
+    const late = history.flatMap((day) =>
+      Object.entries(day.before.cards).filter(
+        ([, state]: readonly [string, CardProgress]) =>
+          state.fsrs.dueAt.getTime() < dayOf(at(day.day)).start.getTime() - DAY_MS,
+      ),
+    );
+    expect(late).toEqual([]);
+  });
+});
+
+describe("90 days of daily sessions: order and spacing", () => {
+  test("keeps the order of the session as the user answers", () => {
+    const changed = history.filter(
+      (day) =>
+        ids(session(deck, day.before, at(day.day)).queue).join() !==
+        ids(day.answers.map((given) => given.card)).join(),
+    );
+    expect(changed).toEqual([]);
+  });
+
+  test("mixes new cards with reviews in each half of the session", () => {
+    const mixedDays = history
+      .map((day) => newFlags(day))
+      .filter((flags: readonly boolean[]) => flags.filter(Boolean).length >= 2)
+      .filter((flags: readonly boolean[]) => flags.filter((flag) => !flag).length >= 2);
+    const halves = mixedDays.flatMap((flags) => [
+      flags.slice(0, Math.ceil(flags.length / 2)),
+      flags.slice(Math.ceil(flags.length / 2)),
+    ]);
+    expect(mixedDays.length).toBeGreaterThan(5);
+    expect(halves.filter((half: readonly boolean[]) => !half.includes(true))).toEqual([]);
+    expect(halves.filter((half: readonly boolean[]) => !half.includes(false))).toEqual([]);
+  });
+
+  test("spaces the reviews of a remembered card further each time", () => {
+    const card = defined(deck.cards[0]);
+    const times = history.flatMap((day) =>
+      day.answers.filter((given) => given.card === card).map((given) => given.at.getTime()),
+    );
+    const gaps = times.slice(1).map((time, index) => time - defined(times[index]));
+    expect(gaps.length).toBeGreaterThanOrEqual(2);
+    expect(gaps.slice(1).filter((gap, index) => gap <= defined(gaps[index]))).toEqual([]);
+  });
+});

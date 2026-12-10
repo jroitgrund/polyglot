@@ -38,25 +38,48 @@
     "typescript/prefer-readonly": "error",
     "import/no-cycle": "error",
     "import/no-default-export": "error",
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css"]
+      }
+    ],
     "typescript/prefer-readonly-parameter-types": [
       "error",
       {
         "allow": [
-          { "from": "lib", "name": "Promise" },
-          { "from": "package", "package": "react-router", "name": "LoaderFunctionArgs" }
+          {
+            "from": "lib",
+            "name": "Promise"
+          },
+          {
+            "from": "package",
+            "package": "react-router",
+            "name": "LoaderFunctionArgs"
+          },
+          {
+            "from": "lib",
+            "name": "Date"
+          }
         ]
       }
     ],
     "react/react-in-jsx-scope": "off",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
-    "react/only-export-components": ["error", { "allowConstantExport": true }]
+    "react/only-export-components": [
+      "error",
+      {
+        "allowConstantExport": true
+      }
+    ]
   },
   "overrides": [
     {
       "files": ["vite.config.ts", "vitest.config.ts"],
-      "rules": { "import/no-default-export": "off" }
+      "rules": {
+        "import/no-default-export": "off"
+      }
     },
     {
       "files": ["**/*.test.tsx"],
@@ -64,6 +87,86 @@
         "react-perf/jsx-no-new-array-as-prop": "off",
         "react-perf/jsx-no-new-object-as-prop": "off",
         "react-perf/jsx-no-new-function-as-prop": "off"
+      }
+    },
+    {
+      "files": ["src/core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "react",
+                  "react-dom",
+                  "react-dom/*",
+                  "react-router",
+                  "zustand",
+                  "zustand/*",
+                  "oidc-client-ts"
+                ],
+                "message": "src/core is pure: it must not import UI, state or I/O libraries."
+              },
+              {
+                "group": ["../auth/*", "../storage/*", "../*.ts", "../*.tsx"],
+                "message": "src/core is pure: it must not import the shell."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          },
+          {
+            "name": "localStorage",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          },
+          {
+            "name": "window",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          },
+          {
+            "name": "document",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          },
+          {
+            "name": "navigator",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          },
+          {
+            "name": "crypto",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          },
+          {
+            "name": "setTimeout",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          },
+          {
+            "name": "setInterval",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Date",
+            "property": "now",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          },
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "src/core is pure: the shell passes the time, randomness and I/O as data."
+          }
+        ]
       }
     }
   ]

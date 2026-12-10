@@ -30,6 +30,8 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 | Routing             | React Router, data mode (loaders)                        |
 | State               | Zustand                                                  |
 | Validation          | Zod, at each boundary (for example data read from Drive) |
+| Scheduler           | `ts-fsrs` (FSRS-7)                                       |
+| CSV                 | PapaParse                                                |
 | Build               | Vite 8 (Rolldown bundler)                                |
 | PWA                 | vite-plugin-pwa (not added yet, see [PWA](#pwa))         |
 | Lint                | Oxlint, with type-aware rules through `oxlint-tsgolint`  |
@@ -216,15 +218,19 @@ native side, and these notes often contain the answer. The script removes the HT
 
 The app shows one deck at a time. Each deck has its own daily session.
 
-- Scheduler: FSRS with the default parameters, through `ts-fsrs`. No optimizer. Desired retention
-  90%, fixed.
+- Scheduler: FSRS-7 with the default parameters, through `DefaultScheduler` of `ts-fsrs`. No
+  optimizer. Desired retention 90%, fixed. A "Forgot" puts the card on the default learning steps
+  (1 and 10 minutes).
 - Two buttons: "Forgot" (FSRS Again) and "Remembered" (FSRS Good). There is no undo.
 - 20 new cards per day for each deck, in the order of the rows, and in the order of `cards` inside
   a row. Reviews have no daily limit, because a limit hides the late cards until they become a
   larger pile.
-- New cards and reviews come mixed in the session.
-- A failed card comes back at the end of the session, until the user knows it. There are no
-  timers.
+- The session shows, in this order:
+  1. The cards due today and the new cards of today, mixed evenly. Each card keeps its place as
+     the user answers, because its place counts the cards that the user answered today.
+  2. The cards that "Review ahead" added.
+  3. The cards answered today that are due again today, for example a failed card. There are no
+     timers: such a card shows at the end of the session, even before its due time.
 - Siblings never show on the same day, for new cards and reviews. A sibling gives the answer of
   the other, so the second sibling of a day gets a "Remembered" from short-term memory, and FSRS
   then gives it too long an interval.
@@ -259,11 +265,40 @@ are the start of the palette:
 
 The palette is muted and pastel. There is no PRODUCT.md or DESIGN.md yet.
 
+## Code structure
+
+As much logic as possible lives outside React, in the functional core `src/core/`. The core holds
+everything that a UI needs, so a UI of another kind (for example a CLI) can use it too:
+
+| Module        | Content                                                                         |
+| ------------- | ------------------------------------------------------------------------------- |
+| `deck.ts`     | Parses `cards.csv` into rows and cards.                                         |
+| `day.ts`      | The day that starts at 4 am.                                                    |
+| `fsrs.ts`     | The ts-fsrs configuration, and the memory state of a card.                      |
+| `progress.ts` | The review state of a deck, saved to Drive, with its Zod schema.                |
+| `session.ts`  | The session: which card shows next, what an answer changes, the "more" buttons. |
+| `face.ts`     | What each card shows before and after the reveal.                               |
+
+- Each core function is pure: data in, data out. The core reads no clock, no randomness, no
+  storage and no network. The caller passes the time.
+- The one exception: `createScheduler()` loads the FSRS model. The shell calls it once, at start,
+  and passes the scheduler to the core.
+- React components, loaders and the store are the shell. They read input, call the core, save the
+  result and render it. A component holds no domain logic.
+- Lint enforces the rule. In `src/core/`, it refuses imports of React, React Router, Zustand,
+  `oidc-client-ts` and the shell modules, and the use of `Date.now`, `Math.random`, `fetch`,
+  `localStorage`, `window` and the other browser globals. Lint cannot see `new Date()` with no
+  argument, so code review must refuse it.
+
+The tests in `src/reviewTests/` test the core as one pipeline, with no mocks: they parse a deck
+from CSV text, answer sessions with the real scheduler over simulated days, and save and load the
+progress through the Drive format between days. There are no unit tests of smaller parts.
+
 ## Strictness and style
 
-- TypeScript: `strict`, plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
-  `noImplicitOverride`, `noImplicitReturns`, `noPropertyAccessFromIndexSignature`,
-  `noUncheckedSideEffectImports`. Unreachable code and unused labels are errors.
+- TypeScript: target and lib ES2024, `strict`, plus `noUncheckedIndexedAccess`,
+  `exactOptionalPropertyTypes`, `noImplicitOverride`, `noImplicitReturns`,
+  `noPropertyAccessFromIndexSignature`, `noUncheckedSideEffectImports`. Unreachable code and unused labels are errors.
 - Oxlint: the `correctness`, `suspicious`, `pedantic` and `perf` categories are errors. Type-aware
   rules and the type check run in `pnpm lint`. Warnings fail the lint. See `.oxlintrc.json` for
   the extra rules, for example `curly`, `strict-boolean-expressions`, no default exports, no

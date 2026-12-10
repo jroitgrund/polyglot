@@ -1,0 +1,207 @@
+import type { Card, Deck } from "./deck.ts";
+import { type Day, dayOf } from "./day.ts";
+import type { Grade, Scheduler } from "./fsrs.ts";
+import type { CardProgress, DeckProgress, Today } from "./progress.ts";
+
+export const NEW_CARDS_PER_DAY = 20;
+
+/** The number of cards that "More new cards" and "Review ahead" each add. */
+export const MORE_CARDS = 10;
+
+export interface Session {
+  /** The cards left today, in order. The first card is the next one to show. */
+  readonly queue: readonly Card[];
+  readonly canAddNewCards: boolean;
+  readonly canReviewAhead: boolean;
+}
+
+export function session(deck: Deck, progress: DeckProgress, now: Date): Session {
+  const plan = planDay(deck, progress, dayOf(now));
+  return {
+    queue: plan.queue,
+    canAddNewCards: plan.moreNew.length > 0,
+    canReviewAhead: plan.moreAhead.length > 0,
+  };
+}
+
+export function answer(
+  scheduler: Scheduler,
+  progress: DeckProgress,
+  card: Card,
+  grade: Grade,
+  now: Date,
+): DeckProgress {
+  const current = progress.cards[card.id];
+  const next: CardProgress = {
+    fsrs: scheduler.review(current?.fsrs ?? null, card.id, grade, now),
+    introducedAt: current?.introducedAt ?? now,
+  };
+  return {
+    cards: { ...progress.cards, [card.id]: next },
+    today: todayOf(progress, dayOf(now)),
+  };
+}
+
+export function addNewCards(progress: DeckProgress, now: Date): DeckProgress {
+  const today = todayOf(progress, dayOf(now));
+  return { ...progress, today: { ...today, extraNew: today.extraNew + MORE_CARDS } };
+}
+
+export function reviewAhead(deck: Deck, progress: DeckProgress, now: Date): DeckProgress {
+  const day = dayOf(now);
+  const today = todayOf(progress, day);
+  const added = planDay(deck, progress, day)
+    .moreAhead.slice(0, MORE_CARDS)
+    .map((card) => card.id);
+  return { ...progress, today: { ...today, ahead: [...today.ahead, ...added] } };
+}
+
+interface DayPlan {
+  readonly queue: readonly Card[];
+  /** The new cards after the daily limit, for "More new cards". */
+  readonly moreNew: readonly Card[];
+  /** The cards that are not due today, by due date, for "Review ahead". */
+  readonly moreAhead: readonly Card[];
+}
+
+function planDay(deck: Deck, progress: DeckProgress, day: Day): DayPlan {
+  const today = todayOf(progress, day);
+  const cards = classify(deck, progress, day);
+  const withStatus = (status: Status) => cards.filter((card) => card.status === status);
+  const byId = new Map(cards.map((card) => [card.card.id, card]));
+
+  const repeats = byDue(withStatus("repeat"));
+  const reviews = onePerRow(byDue(withStatus("due")));
+  const ahead = today.ahead.flatMap((id) => {
+    const card = byId.get(id);
+    return card?.status === "later" ? [card] : [];
+  });
+
+  const rowsInSession = rowsOf([...repeats, ...reviews, ...ahead]);
+  const unseen = onePerRow(withStatus("unseen").filter((card) => !rowsInSession.has(card.rowId)));
+  const introduced = introducedOn(progress, day);
+  const answered = cards.filter(
+    (card) => card.status === "repeat" || card.status === "done",
+  ).length;
+  const newLimit = Math.max(0, NEW_CARDS_PER_DAY + today.extraNew - introduced);
+  const queue = [
+    ...mix(
+      { cards: reviews, answered: answered - introduced },
+      { cards: unseen.slice(0, newLimit), answered: introduced },
+    ),
+    ...ahead,
+    ...repeats,
+  ];
+
+  const rowsInQueue = rowsOf(queue);
+  const moreAhead = onePerRow(
+    byDue(withStatus("later").filter((card) => !rowsInQueue.has(card.rowId))),
+  );
+  return {
+    queue: cardsOf(queue),
+    moreNew: cardsOf(unseen.slice(newLimit)),
+    moreAhead: cardsOf(moreAhead),
+  };
+}
+
+/**
+ * - unseen: never answered.
+ * - due: due today, not answered today.
+ * - later: due after today, not answered today.
+ * - repeat: answered today, and due again today.
+ * - done: answered today, and due after today.
+ * - blocked: a sibling was answered today.
+ */
+type Status = "unseen" | "due" | "later" | "repeat" | "done" | "blocked";
+
+interface Classified {
+  readonly card: Card;
+  readonly rowId: string;
+  readonly status: Status;
+  /** In milliseconds. 0 for an unseen card. */
+  readonly dueAt: number;
+}
+
+function classify(deck: Deck, progress: DeckProgress, day: Day): readonly Classified[] {
+  const answeredToday = (card: Card): boolean => {
+    const lastReviewAt = progress.cards[card.id]?.fsrs.lastReviewAt ?? null;
+    return lastReviewAt !== null && lastReviewAt >= day.start;
+  };
+  // A sibling gives the answer of the other, so a row shows at most one card per day.
+  const rowsAnsweredToday = new Set(
+    deck.cards.filter((card) => answeredToday(card)).map((card) => card.row.id),
+  );
+  return deck.cards.map((card) => {
+    const state = progress.cards[card.id];
+    const dueAt = state?.fsrs.dueAt ?? null;
+    const dueToday = dueAt !== null && dueAt < day.end;
+    const status: Status = answeredToday(card)
+      ? dueToday
+        ? "repeat"
+        : "done"
+      : rowsAnsweredToday.has(card.row.id)
+        ? "blocked"
+        : state === undefined
+          ? "unseen"
+          : dueToday
+            ? "due"
+            : "later";
+    return { card, rowId: card.row.id, status, dueAt: dueAt?.getTime() ?? 0 };
+  });
+}
+
+function todayOf(progress: DeckProgress, day: Day): Today {
+  return progress.today?.day === day.key
+    ? progress.today
+    : { day: day.key, extraNew: 0, ahead: [] };
+}
+
+function introducedOn(progress: DeckProgress, day: Day): number {
+  return Object.values(progress.cards).filter((card) => card.introducedAt >= day.start).length;
+}
+
+function cardsOf(cards: readonly Classified[]): readonly Card[] {
+  return cards.map((card) => card.card);
+}
+
+function rowsOf(cards: readonly Classified[]): ReadonlySet<string> {
+  return new Set(cards.map((card) => card.rowId));
+}
+
+function byDue(cards: readonly Classified[]): readonly Classified[] {
+  return cards.toSorted((a, b) => a.dueAt - b.dueAt);
+}
+
+/** Keeps the first card of each row. */
+function onePerRow(cards: readonly Classified[]): readonly Classified[] {
+  return [...Map.groupBy(cards, (card) => card.rowId).values()].flatMap(
+    (row: readonly Classified[]) => row.slice(0, 1),
+  );
+}
+
+interface MixList {
+  readonly cards: readonly Classified[];
+  /** The cards of this kind that the user answered today. */
+  readonly answered: number;
+}
+
+/**
+ * Spreads the cards of both lists evenly over the day, and keeps the order inside each list.
+ * Each card keeps its place in the day as the user answers, because the place counts the cards
+ * that the user answered today.
+ */
+function mix(reviews: MixList, fresh: MixList): readonly Classified[] {
+  const place = (list: MixList, index: number) =>
+    (list.answered + index + 0.5) / (list.answered + list.cards.length);
+  const pick = (reviewIndex: number, freshIndex: number): readonly Classified[] => {
+    const review = reviews.cards[reviewIndex];
+    const card = fresh.cards[freshIndex];
+    if (review === undefined || card === undefined) {
+      return [...reviews.cards.slice(reviewIndex), ...fresh.cards.slice(freshIndex)];
+    }
+    return place(fresh, freshIndex) < place(reviews, reviewIndex)
+      ? [card, ...pick(reviewIndex, freshIndex + 1)]
+      : [review, ...pick(reviewIndex + 1, freshIndex)];
+  };
+  return pick(0, 0);
+}
