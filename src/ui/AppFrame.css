@@ -21,12 +21,12 @@
   background: var(--coral);
 }
 
-/* 440px is the widest phone in portrait. A phone fills the column, so only a wider screen shows the backdrop. */
+/* 600px is wider than any phone in portrait, also with a small display size. A phone fills the column, so only a wider screen shows the backdrop. */
 .frame {
   position: relative;
   display: flex;
   flex-direction: column;
-  max-width: 440px;
+  max-width: 600px;
   min-height: 100dvh;
   margin: 0 auto;
   background: var(--ground);

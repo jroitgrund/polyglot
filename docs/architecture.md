@@ -406,9 +406,9 @@ iOS:
 
 `PRODUCT.md` holds the product facts for design work. The app is phone only, portrait:
 
-- The phone column is at most 440px wide, the width of the widest phone in portrait. So the app
-  needs no width breakpoint: a phone fills the column, and a wider screen shows the column in the
-  center, with blurred pastel color on the sides.
+- The phone column is at most 600px wide, wider than any phone in portrait, also with a small
+  Android display size. So the app needs no width breakpoint: a phone fills the column, and a
+  wider screen shows the column in the center, with blurred pastel color on the sides.
 - A phone in landscape (coarse pointer, at most 500px high) shows only "Turn your phone upright
   to use Polyglot". The app stays mounted under it, so the review keeps its state.
 - The viewport uses `viewport-fit=cover`, so the ground color fills the screen behind the notch and
