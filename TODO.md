@@ -5,9 +5,12 @@ Planned work that is not done. Remove an item in the commit that completes it.
 ## Next
 
 - [ ] Sign-out.
+- [ ] MVP: review the Darija deck.
+  1. Convert `darija-travel.apkg` to `cards.csv` and AAC audio, with a script in the repo.
+  2. Upload the result to the R2 bucket `polyglot-decks`.
+  3. Add the deck to the deck list in the code: its UUID and its metadata.
+  4. Build the first UI: pick the deck, review its cards with FSRS, save the review state to Drive.
 
 ## Later
 
-- [ ] Prebuilt language decks.
-- [ ] Spaced-repetition review.
 - [ ] PWA support with vite-plugin-pwa.

@@ -141,13 +141,14 @@ Prebuilt decks are not user state.
 - Every deck and its audio live in the R2 bucket `polyglot-decks`. The app reads them from its
   public `r2.dev` URL, https://pub-8730d4e87a6d4b5cbafad9ecfff80d3c.r2.dev, so the bucket has a
   CORS rule for the app origins.
-- `index.json` lists the decks. Each deck is a folder with `cards.csv` and the audio files.
+- The code holds the list of decks: the UUID and the metadata of each deck. Each deck is a folder
+  `<deck UUID>/` in the bucket, with `cards.csv` and the audio files.
 - The source decks (`*.apkg`) are not in git. A script in the repo converts them and uploads the
   result to the bucket with `wrangler r2 object put`. A person runs it on their machine, signed in
   with `wrangler login`. CI does not upload decks.
-- The service worker does not precache decks. It fetches `index.json` and `cards.csv` from the
-  network first, and uses the cached copy only offline. It caches each audio file at the first
-  fetch (`CacheFirst`), and keeps it forever. When the user adds a deck, the app downloads all its
+- The service worker does not precache decks. It fetches `cards.csv` from the network first, and
+  uses the cached copy only offline. It caches each audio file at the first fetch (`CacheFirst`),
+  and keeps it forever. When the user adds a deck, the app downloads all its
   files, so the deck works offline.
 - The app calls `navigator.storage.persist()`, so the browser does not delete the cache when disk
   space is low.
