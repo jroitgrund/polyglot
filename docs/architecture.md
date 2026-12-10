@@ -112,10 +112,8 @@ each would overwrite the changes of the other.
      redirects to `/`. On failure it redirects to `/sign-in?error=<message>`.
   2. It reads the stored user, with no network request. If there is no user, it redirects to
      `/sign-in`.
-  3. The first time, it hydrates the Zustand store through the sync storage (see below). When the
-     storage reads Drive, it parses `polyglot-data` with a Zod schema. If the file does not exist,
-     or does not parse, it writes a new file with the default data. Until the store hydrates,
-     the loader throws, so no screen renders and no change is written (see below).
+  3. The first time, it hydrates the Zustand store through the sync storage (see below). Until
+     the store hydrates, the loader throws, so no screen renders and no change is written.
   4. It starts the deck sync (see [Added decks](#added-decks)), and waits until the sync knows,
      for each added deck, the files that the cache lacks.
 - `/review/:deckId`, the review of one deck, or "Done for today" when no card is left today. Its
@@ -145,26 +143,53 @@ writes the oldest file (`orderBy=createdTime`), so the data never switches betwe
 
 Sync between devices:
 
-- The Drive file holds the full state, and the last write wins. If two devices change the state
-  offline, the device that reaches Drive last erases the changes of the other.
 - The Zustand store (`src/store.ts`) uses the `persist` middleware with the custom storage
   `src/storage/syncStorage.ts`. The store hydrates only after sign-in.
-- `localStorage` holds a copy of the state on the device, and the flag `polyglot-unsynced`. The
-  flag means that the local copy has changes that Drive does not have yet.
+- `localStorage` holds a copy of the state on the device.
 - The local copy belongs to one Google account, which `polyglot-owner` records. If another account
-  signs in, the app deletes the local copy and the flag, so the data of one account never goes to
-  the Drive of another.
-- On each change, the storage writes the local copy and sets the flag at once. It writes Drive 2
-  seconds after the last change. When the Drive write succeeds, it clears the flag. When it fails,
-  it tries again at the next change and when the browser goes back online.
-- At start, if the flag is set, the local copy wins and goes to Drive. If the flag is not set, Drive
-  wins and goes to the local copy. If Drive cannot be reached, the app starts from the local copy.
-- If Drive cannot be reached and the device has no local copy, the app does not start: it shows
-  "The app could not start", and the next navigation or reload tries again. A start from the
-  default data would let the next change erase the Drive file.
+  signs in, the app deletes the local copy, so the data of one account never goes to the Drive of
+  another.
+- A sync (`syncWithDrive`) reads the Drive file, merges it with the local copy, and writes the
+  result to Drive if Drive lacks part of it. The store then gets the result, so it receives the
+  changes of the other devices.
+- A sync runs at start, 2 seconds after the last change, and when the browser goes back online.
+  On each change, the storage writes the local copy at once.
+- The sync changes the store only if the result differs from it. Each change of the store starts
+  a sync, so a change with no difference would make the syncs run forever.
+- If two devices write Drive at the same time, one write erases the other (Drive v3 has no
+  conditional write). The erased device still has its changes in its local copy, and its next
+  sync merges them in again.
+- If Drive cannot be reached at start, the app starts from the local copy. If the device has no
+  local copy, the app does not start: it shows "The app could not start", and the next navigation
+  or reload tries again. A start from the default data would let the next change erase the Drive
+  file.
+- A Drive file or local copy that does not parse, for example data of an older version, counts as
+  no data, and the sync writes over it.
+- A Drive file of a newer version stops the sync, and the sync writes nothing. The app then works
+  from the local copy, with no sync, until a reload gets the newer build.
 
-The data is `{ version: 1, decks }`. `decks` holds the review state of each added deck, by deck
-UUID.
+The data is `{ version: 2, decks }`. `decks` holds an entry for each deck that the user added or
+removed, by deck UUID: `{ addedAt, progress }` or `{ removedAt }`.
+
+### Merge
+
+The merge (`mergeLibrary` in `src/core/library.ts`, `mergeProgress` in `src/core/progress.ts`) is
+idempotent, commutative and associative. So any device can merge any two copies, in any order, any
+number of times, and all devices converge to the same data. The rules:
+
+- Decks: the entry with the later time wins. A removed deck keeps its entry with `removedAt`, so a
+  merge can tell a deck that one device removed from a deck that the other device added. If both
+  entries have the same `addedAt`, their progress merges. Different `addedAt` values do not merge,
+  so a deck that the user removed and added again starts from zero.
+- Cards: the card with the later `fsrs.lastReviewAt` wins. `introducedAt` is the earlier of the
+  two. If both devices answered the same card between two syncs, the older answer is lost, because
+  the newer memory state did not see it.
+- `today`: the later day wins. On the same day, `ahead` and `forgotten` are the union, and
+  `extraNew` is the larger value. A sum would count one "More new cards" again at each merge. So
+  if both devices tapped "More new cards" on the same day, the merge keeps one of the two taps.
+- `ahead` and `forgotten` are card sets: sorted lists with no duplicates (`cardSet`). Two devices
+  that hold the same set then hold the same list.
+- Times come from the device clocks. A device with a wrong clock can win a card that it must lose.
 
 Prebuilt decks are not user state.
 
@@ -199,8 +224,8 @@ Prebuilt decks are not user state.
 
 ### Added decks
 
-- A deck is added exactly when the user data holds its review state. The user data is the source
-  of truth: "Add" and "Remove" change only the user data.
+- A deck is added exactly when the user data holds its entry with `addedAt`. The user data is the
+  source of truth: "Add" and "Remove" change only the user data.
 - The deck sync (`src/decks/deckSync.ts`) makes the cache converge to the added decks. It runs at
   start, at each change of the added decks (on this device or from Drive), at "Retry", and when
   the browser goes back online:
@@ -286,7 +311,7 @@ The app shows one deck at a time. Each deck has its own daily session.
 - The session shows, in this order:
   1. The cards due today and the new cards of today, mixed evenly. Each card keeps its place as
      the user answers, because its place counts the cards that the user answered today.
-  2. The cards that "Review ahead" added.
+  2. The cards that "Review ahead" added, by due date.
   3. The cards answered today that are due again today, for example a failed card. There are no
      timers: such a card shows at the end of the session, even before its due time.
 - Siblings never show on the same day, for new cards and reviews. A sibling gives the answer of
@@ -382,12 +407,12 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 | `deck.ts`      | Parses `cards.csv` into rows and cards.                                         |
 | `day.ts`       | The day that starts at 4 am.                                                    |
 | `fsrs.ts`      | The ts-fsrs configuration, and the memory state of a card.                      |
-| `progress.ts`  | The review state of a deck, saved to Drive, with its Zod schema.                |
+| `progress.ts`  | The review state of a deck, saved to Drive, with its Zod schema and its merge.  |
 | `session.ts`   | The session: which card shows next, what an answer changes, the "more" buttons. |
 | `face.ts`      | The bands and the audio of a card, before and after the reveal.                 |
 | `catalog.ts`   | The list of decks, with their metadata and card count.                          |
 | `deckFiles.ts` | The files of a deck, and the files that the cache does not have.                |
-| `library.ts`   | The added decks: add, remove, update the review state of one deck.              |
+| `library.ts`   | The added decks: add, remove, update the review state of one deck, merge.       |
 | `deckSync.ts`  | The download of an added deck, and the steps that bring the cache to the decks. |
 | `overview.ts`  | The card counts of a deck, the cards left today, the forecast, the day result.  |
 
@@ -414,7 +439,8 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 
 The tests in `src/reviewTests/` test the core as one pipeline, with no mocks: they parse a deck
 from CSV text, answer sessions with the real scheduler over simulated days, and save and load the
-progress through the Drive format between days. `decks.test.ts` fetches the `cards.csv` of each
+progress through the Drive format between days, and merge the progress of two devices.
+`decks.test.ts` fetches the `cards.csv` of each
 deck of the catalog from the bucket, and parses it. There are no unit tests of smaller parts.
 
 ## Strictness and style

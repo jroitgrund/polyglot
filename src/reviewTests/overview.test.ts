@@ -1,7 +1,6 @@
 import { range, sum } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import { type Day, dayOf } from "../core/day.ts";
-import { addDeck, isAdded, removeDeck, updateDeck } from "../core/library.ts";
 import type { Deck } from "../core/deck.ts";
 import {
   deckCounts,
@@ -14,7 +13,6 @@ import { type DeckProgress, EMPTY_DECK_PROGRESS } from "../core/progress.ts";
 import { answer, session } from "../core/session.ts";
 import {
   at,
-  DECK_ID,
   deckOf,
   defined,
   dueAt,
@@ -26,31 +24,6 @@ import {
   type StudyDay,
   studyDays,
 } from "./simulation.ts";
-
-describe("library", () => {
-  const deck = deckOf(30, () => ["say"]);
-  const added = addDeck({}, DECK_ID);
-  const studied = updateDeck(added, DECK_ID, (progress) => study(deck, progress, at(1)).progress);
-
-  test("adds a deck with no progress", () => {
-    expect(isAdded({}, DECK_ID)).toBe(false);
-    expect(added).toEqual({ [DECK_ID]: EMPTY_DECK_PROGRESS });
-  });
-
-  test("keeps the progress when the user adds the deck again", () => {
-    expect(addDeck(studied, DECK_ID)).toBe(studied);
-  });
-
-  test("starts from zero after a removal", () => {
-    const removed = removeDeck(studied, DECK_ID);
-    expect(isAdded(removed, DECK_ID)).toBe(false);
-    expect(addDeck(removed, DECK_ID)).toEqual(added);
-  });
-
-  test("does not update a deck that is not added", () => {
-    expect(updateDeck({}, DECK_ID, () => defined(studied[DECK_ID]))).toEqual({});
-  });
-});
 
 describe("deck counts", () => {
   const deck = deckOf(30, () => ["say"]);

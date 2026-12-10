@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Navigate, useLoaderData } from "react-router";
+import { progressOf } from "../core/library.ts";
 import { session } from "../core/session.ts";
 import type { ReviewData } from "../loaders.ts";
 import { useAppStore } from "../store.ts";
@@ -10,7 +11,7 @@ import { useNow } from "./useNow.ts";
 /** The review of one deck. When no card is left today, it shows "Done for today". */
 export function ReviewPage() {
   const { info, deck, scheduler } = useLoaderData<ReviewData>();
-  const progress = useAppStore((data) => data.decks[info.id]);
+  const progress = useAppStore((data) => progressOf(data.decks, info.id));
   const now = useNow();
   const today = useMemo(
     () => (progress === undefined ? undefined : session(deck, progress, now)),

@@ -3,6 +3,7 @@ import { range } from "es-toolkit";
 import type { Card, CardKind, Deck } from "../core/deck.ts";
 import { parseDeck } from "../core/deck.ts";
 import { createScheduler, type Grade } from "../core/fsrs.ts";
+import { progressOf } from "../core/library.ts";
 import { type DeckProgress, EMPTY_DECK_PROGRESS } from "../core/progress.ts";
 import { answer, session } from "../core/session.ts";
 import { parseAppData, serializeAppData } from "../storage/appData.ts";
@@ -59,8 +60,9 @@ export function at(day: number, hour = 9): Date {
 
 /** Saves the progress to the Drive format and reads it back, as the app does between days. */
 function saveAndLoad(progress: DeckProgress): DeckProgress {
-  const loaded = parseAppData(serializeAppData({ version: 1, decks: { [DECK_ID]: progress } }));
-  const deck = loaded?.decks[DECK_ID];
+  const decks = { [DECK_ID]: { addedAt: at(1), progress } };
+  const loaded = parseAppData(serializeAppData({ version: 2, decks }));
+  const deck = loaded.kind === "data" ? progressOf(loaded.data.decks, DECK_ID) : undefined;
   if (deck === undefined) {
     throw new Error("The progress does not parse.");
   }

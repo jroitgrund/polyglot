@@ -1,17 +1,35 @@
+import { isEqual } from "es-toolkit";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import * as library from "./core/library.ts";
 import type { DeckProgress } from "./core/progress.ts";
-import { type AppData, DEFAULT_APP_DATA } from "./storage/appData.ts";
-import { LOCAL_COPY_KEY, syncStorage } from "./storage/syncStorage.ts";
+import { type AppData, DEFAULT_APP_DATA, mergeAppData } from "./storage/appData.ts";
+import { createSyncStorage, LOCAL_COPY_KEY } from "./storage/syncStorage.ts";
 
 export const useAppStore = create<AppData>()(
   persist(() => DEFAULT_APP_DATA, {
     name: LOCAL_COPY_KEY,
-    storage: syncStorage,
+    storage: createSyncStorage((synced) => {
+      mergeIntoStore(synced);
+    }),
     skipHydration: true,
   }),
 );
+
+/**
+ * Changes the store only if the synced data holds something new: each `setState` writes the local
+ * copy and starts a sync, so a `setState` with no change would sync again forever.
+ */
+function mergeIntoStore(synced: AppData): void {
+  if (!useAppStore.persist.hasHydrated()) {
+    return;
+  }
+  const current = useAppStore.getState();
+  const merged = mergeAppData(current, synced);
+  if (!isEqual(merged, current)) {
+    useAppStore.setState(merged);
+  }
+}
 
 /**
  * Loads the user's data into the store, from Drive or from the local copy. Throws if neither can
@@ -35,10 +53,10 @@ export function updateProgress(
 
 /** The deck sync then downloads the deck. */
 export function addDeck(deckId: string): void {
-  useAppStore.setState((data) => ({ decks: library.addDeck(data.decks, deckId) }));
+  useAppStore.setState((data) => ({ decks: library.addDeck(data.decks, deckId, new Date()) }));
 }
 
 /** The deck sync then deletes the files of the deck. */
 export function removeDeck(deckId: string): void {
-  useAppStore.setState((data) => ({ decks: library.removeDeck(data.decks, deckId) }));
+  useAppStore.setState((data) => ({ decks: library.removeDeck(data.decks, deckId, new Date()) }));
 }

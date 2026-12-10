@@ -1,9 +1,11 @@
+import { isEqual } from "es-toolkit";
 import { z } from "zod";
 import { type AuthorizedRequest, authorizedFetch } from "../auth/auth.ts";
 import {
   APP_DATA_FILE_NAME,
   type AppData,
-  DEFAULT_APP_DATA,
+  mergeAppData,
+  type ParsedAppData,
   parseAppData,
   serializeAppData,
 } from "./appData.ts";
@@ -14,18 +16,25 @@ const MULTIPART_BOUNDARY = "polyglot-boundary";
 
 const fileListSchema = z.object({ files: z.array(z.object({ id: z.string() })) });
 
-export async function loadAppData(): Promise<AppData> {
+/**
+ * Merges the local copy with the Drive file, writes the result to Drive if Drive lacks part of
+ * it, and returns the result. If a newer build wrote the Drive file, it throws and writes nothing.
+ */
+export async function syncWithDrive(local: AppData): Promise<AppData> {
   const fileId = await findAppDataFile();
-  const data = fileId === undefined ? undefined : parseAppData(await readFile(fileId));
-  if (data === undefined) {
-    await saveAppData(DEFAULT_APP_DATA);
-    return DEFAULT_APP_DATA;
+  const remote: ParsedAppData =
+    fileId === undefined ? { kind: "invalid" } : parseAppData(await readFile(fileId));
+  if (remote.kind === "newer") {
+    throw new Error("A newer version of the app saved your data. Reload the page.");
   }
-  return data;
+  const merged = remote.kind === "data" ? mergeAppData(local, remote.data) : local;
+  if (remote.kind !== "data" || !isEqual(merged, remote.data)) {
+    await writeAppDataFile(fileId, merged);
+  }
+  return merged;
 }
 
-export async function saveAppData(data: AppData): Promise<void> {
-  const fileId = await findAppDataFile();
+async function writeAppDataFile(fileId: string | undefined, data: AppData): Promise<void> {
   if (fileId === undefined) {
     await createAppDataFile(data);
     return;

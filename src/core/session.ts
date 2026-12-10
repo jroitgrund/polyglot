@@ -1,8 +1,8 @@
-import { sortBy, uniq, uniqBy } from "es-toolkit";
+import { sortBy, uniqBy } from "es-toolkit";
 import type { Card, Deck } from "./deck.ts";
 import { type Day, dayOf } from "./day.ts";
 import type { Grade, Scheduler } from "./fsrs.ts";
-import type { CardProgress, DeckProgress, Today } from "./progress.ts";
+import { type CardProgress, cardSet, type DeckProgress, type Today } from "./progress.ts";
 
 export const NEW_CARDS_PER_DAY = 20;
 
@@ -46,7 +46,7 @@ export function answer(
   return {
     cards: { ...progress.cards, [card.id]: next },
     today:
-      grade === "forgot" ? { ...today, forgotten: uniq([...today.forgotten, card.id]) } : today,
+      grade === "forgot" ? { ...today, forgotten: cardSet([...today.forgotten, card.id]) } : today,
   };
 }
 
@@ -61,7 +61,7 @@ export function reviewAhead(deck: Deck, progress: DeckProgress, now: Date): Deck
   const added = planDay(deck, progress, day)
     .moreAhead.slice(0, MORE_CARDS)
     .map((card) => card.id);
-  return { ...progress, today: { ...today, ahead: [...today.ahead, ...added] } };
+  return { ...progress, today: { ...today, ahead: cardSet([...today.ahead, ...added]) } };
 }
 
 interface DayPlan {
@@ -81,10 +81,12 @@ function planDay(deck: Deck, progress: DeckProgress, day: Day): DayPlan {
 
   const repeats = byDue(withStatus("repeat"));
   const reviews = onePerRow(byDue(withStatus("due")));
-  const ahead = today.ahead.flatMap((id) => {
-    const card = byId.get(id);
-    return card?.status === "later" ? [card] : [];
-  });
+  const ahead = byDue(
+    today.ahead.flatMap((id) => {
+      const card = byId.get(id);
+      return card?.status === "later" ? [card] : [];
+    }),
+  );
 
   const rowsInSession = rowsOf([...repeats, ...reviews, ...ahead]);
   const unseen = onePerRow(withStatus("unseen").filter((card) => !rowsInSession.has(card.rowId)));
