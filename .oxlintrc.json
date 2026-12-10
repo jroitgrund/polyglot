@@ -59,7 +59,12 @@
           },
           {
             "from": "lib",
-            "name": "Date"
+            "name": ["Date", "Cache", "Request", "ReadonlySet"]
+          },
+          {
+            "from": "package",
+            "package": "react",
+            "name": "ReactNode"
           }
         ]
       }

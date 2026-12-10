@@ -39,3 +39,6 @@ UP-TO-YOU.md
 
 # source decks, uploaded to R2 by hand, never in git
 *.apkg
+
+# deck audio, in R2 only, never in git
+decks/**/*.m4a

@@ -145,15 +145,23 @@ Prebuilt decks are not user state.
 - Every deck and its audio live in the R2 bucket `polyglot-decks`. The app reads them from its
   public `r2.dev` URL, https://pub-8730d4e87a6d4b5cbafad9ecfff80d3c.r2.dev, so the bucket has a
   CORS rule for the app origins.
-- The code holds the list of decks: the UUID and the metadata of each deck. Each deck is a folder
-  `<deck UUID>/` in the bucket, with `cards.csv` and the audio files.
-- The source decks (`*.apkg`) are not in git. A script in the repo converts them and uploads the
-  result to the bucket with `wrangler r2 object put`. A person runs it on their machine, signed in
-  with `wrangler login`. CI does not upload decks.
-- The service worker does not precache decks. It fetches `cards.csv` from the network first, and
-  uses the cached copy only offline. It caches each audio file at the first fetch (`CacheFirst`),
-  and keeps it forever. When the user adds a deck, the app downloads all its
-  files, so the deck works offline.
+- `src/core/catalog.ts` holds the list of decks: the UUID and the metadata of each deck. Each deck
+  is a folder `<deck UUID>/` in the bucket, with `cards.csv` and the audio files.
+- Decks are written directly in the [format](#format) below. The repo holds each deck in
+  `decks/<deck UUID>/`. Git keeps `cards.csv`, and ignores the audio files, which live only in the
+  bucket.
+- `node scripts/uploadDeck.ts <deck UUID>` uploads the folder to the bucket with
+  `wrangler r2 object put`. A person runs it on their machine, signed in with `wrangler login`. CI
+  does not upload decks.
+- The upload gives `cards.csv` the header `Cache-Control: no-cache`, because it changes in place. It
+  gives each audio file `immutable` and a one-year `max-age`, because a new recording gets a new
+  name.
+- The page caches the deck files itself, in the Cache Storage cache `polyglot-decks`, through
+  `src/decks/deckCache.ts`. The service worker does not touch them:
+  - `cards.csv` comes from the network first. The cached copy is used only when the fetch fails.
+  - Each audio file comes from the cache first. The network is used only at the first fetch.
+  - "Download" fetches every file of the deck that the cache does not have, so the deck works
+    offline.
 - The app calls `navigator.storage.persist()`, so the browser does not delete the cache when disk
   space is low.
 - Safari asks for audio with `Range` requests, and a cached full response does not answer them. So
@@ -176,7 +184,7 @@ Prebuilt decks are not user state.
 | `audio`        | Optional. A short hash of the recording of `foreign_text`.            |
 
 - Text has two kinds: the text and the note. Neither language ranks above the other. There is no
-  inline markup.
+  inline markup. A note can hold line breaks.
 - The audio file is `<id>-<hash>.m4a` (AAC, about 32 kbit/s mono). A new recording gets a new hash,
   so a new URL, and the cache never serves the old recording.
 - The audio belongs to the foreign side.
@@ -195,13 +203,11 @@ Each value of `cards` is one card:
 - The card ID is `<row id>/<card>`. The review state in Drive uses it.
 - The cards of one row are siblings.
 
-### Conversion from Anki
+### The Darija deck
 
-The script maps each Anki note to one row. It derives the row UUID from the Anki note GUID (UUID
-v5), so a new version of the source deck gives the same IDs, and the review state stays linked to
-its cards.
-
-For `darija-travel.apkg`:
+The Darija deck comes from the Anki deck `darija-travel.apkg`. Each Anki note gave one row, in the
+order of the notes. The row UUID is the UUID v5 of the Anki note GUID, with the deck UUID as the
+namespace. 3 words have no recording.
 
 | Anki note type | `cards`      | Native                             | Foreign                                           |
 | -------------- | ------------ | ---------------------------------- | ------------------------------------------------- |
@@ -214,7 +220,8 @@ For `darija-travel.apkg`:
 | minimal pair   | none         | not converted                      | not converted                                     |
 
 The Anki notes of words and sentences go on the foreign side, because a `say` prompt shows the
-native side, and these notes often contain the answer. The script removes the HTML (only `<b>`).
+native side, and these notes often contain the answer. The rows have no HTML. In a note with
+two parts, the translation is the first line.
 
 ## Review
 
@@ -257,6 +264,9 @@ The service worker must not interfere with development:
 - In production, a new build activates at once (`registerType: "autoUpdate"`), so a reload always
   serves the latest deploy.
 
+The service worker serves only the app shell. It must not cache the deck bucket, because the page
+already caches the deck files in `polyglot-decks`, and the two caches would get out of step.
+
 ## Visual identity
 
 The favicon (`public/favicon.svg`) is a Rosetta stone slab with three rows of glyphs. Its colors
@@ -272,14 +282,16 @@ The palette is muted and pastel. There is no PRODUCT.md or DESIGN.md yet.
 As much logic as possible lives outside React, in the functional core `src/core/`. The core holds
 everything that a UI needs, so a UI of another kind (for example a CLI) can use it too:
 
-| Module        | Content                                                                         |
-| ------------- | ------------------------------------------------------------------------------- |
-| `deck.ts`     | Parses `cards.csv` into rows and cards.                                         |
-| `day.ts`      | The day that starts at 4 am.                                                    |
-| `fsrs.ts`     | The ts-fsrs configuration, and the memory state of a card.                      |
-| `progress.ts` | The review state of a deck, saved to Drive, with its Zod schema.                |
-| `session.ts`  | The session: which card shows next, what an answer changes, the "more" buttons. |
-| `face.ts`     | What each card shows before and after the reveal.                               |
+| Module         | Content                                                                         |
+| -------------- | ------------------------------------------------------------------------------- |
+| `deck.ts`      | Parses `cards.csv` into rows and cards.                                         |
+| `day.ts`       | The day that starts at 4 am.                                                    |
+| `fsrs.ts`      | The ts-fsrs configuration, and the memory state of a card.                      |
+| `progress.ts`  | The review state of a deck, saved to Drive, with its Zod schema.                |
+| `session.ts`   | The session: which card shows next, what an answer changes, the "more" buttons. |
+| `face.ts`      | What each card shows before and after the reveal.                               |
+| `catalog.ts`   | The list of decks.                                                              |
+| `deckFiles.ts` | The files of a deck, which can change, and which the cache misses.              |
 
 - Each core function is pure: data in, data out. The core reads no clock, no randomness, no
   storage and no network. The caller passes the time.
@@ -294,7 +306,8 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 
 The tests in `src/reviewTests/` test the core as one pipeline, with no mocks: they parse a deck
 from CSV text, answer sessions with the real scheduler over simulated days, and save and load the
-progress through the Drive format between days. There are no unit tests of smaller parts.
+progress through the Drive format between days. `decks.test.ts` parses each deck of the catalog
+from `decks/`. There are no unit tests of smaller parts.
 
 ## Strictness and style
 
