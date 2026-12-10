@@ -178,11 +178,15 @@ The palette is muted and pastel. There is no PRODUCT.md or DESIGN.md yet.
   `export PATH="$HOME/.local/share/fnm/node-versions/v26.15.0/installation/bin:$PATH"`.
 - Scripts: `pnpm dev`, `pnpm build`, `pnpm lint` (includes the type check), `pnpm fmt`,
   `pnpm fmt:check`, `pnpm test`. CI runs the same scripts.
-- Check each visible change in a browser with agent-browser. It uses the persistent profile
-  `.agent-browser-profile/` (git ignores it), which holds the user's Google session:
-  - Once, the user signs in to Google in a headed browser:
-    `npx agent-browser --headed --profile "$PWD/.agent-browser-profile" --args "--no-sandbox,--disable-gpu" open http://localhost:5173/`.
-  - Then Claude tests as the user in a headless browser with the same profile:
-    `npx agent-browser --profile "$PWD/.agent-browser-profile" --args "--no-sandbox,--disable-gpu" <cmd>`.
-  - Run `npx agent-browser close --all` before a switch between headed and headless.
+- Check each visible change in a browser with agent-browser, as the user. Google refuses sign-in in
+  a browser that automation controls, so the user signs in in their own browser, and Claude copies
+  the session into the persistent agent-browser profile `.agent-browser-profile/`:
+  1. The user signs in on http://localhost:5173/ in their own browser.
+  2. In its console, the user copies the `localStorage` keys that start with `oidc.`, as JSON, into
+     `.agent-browser-session.json`.
+  3. Claude writes these keys into the `localStorage` of `localhost:5173` in the profile, then
+     deletes the file. Git ignores the file and the profile.
+  4. Claude tests in a headless browser:
+     `npx agent-browser --profile "$PWD/.agent-browser-profile" --args "--no-sandbox,--disable-gpu" <cmd>`.
+     The session lasts as long as the refresh token (see [Auth](#auth)).
 - The dev server runs on `http://localhost:5173`. The Google OAuth client accepts this origin.
