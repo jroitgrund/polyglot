@@ -1,7 +1,7 @@
 import "./screens.css";
 import { AvailableDeckRow } from "./AvailableDeckRow.tsx";
 import { MyDeckRow, type MyDeckRowActions, type MyDeckRowMode } from "./MyDeckRow.tsx";
-import { Content, Group, Screen, Section, Title } from "./screens.tsx";
+import { Content, Group, Masthead, Screen, Section } from "./screens.tsx";
 import type { AvailableDeck, DeckListMode, MyDeck } from "./types.ts";
 
 export interface DeckListActions extends MyDeckRowActions {
@@ -27,7 +27,7 @@ export function DeckListScreen({
   return (
     <Screen>
       <Content>
-        <Title title="Polyglot" />
+        <Masthead />
         <MyDecks decks={myDecks} mode={mode} actions={actions} />
         {availableDecks.length === 0 ? undefined : (
           <Section title="Add a deck">
@@ -39,7 +39,7 @@ export function DeckListScreen({
           </Section>
         )}
         <footer className="scr-account">
-          <span>{email}</span>
+          <span className="scr-account-email">{email}</span>
           <button type="button" className="scr-link" onClick={actions.onSignOut}>
             Sign out
           </button>

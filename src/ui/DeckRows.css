@@ -22,6 +22,32 @@ button.deck-row:hover {
   background: var(--lilac-soft);
 }
 
+/* A deck of the user: the name shares its line with the status, so the language and the register
+   bar keep the full width of the row. */
+.deck-row-stacked {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 4px;
+}
+
+.deck-row-stacked > .deck-row-main {
+  display: contents;
+}
+
+.deck-row-stacked .deck-row-name {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.deck-row-stacked .deck-row-meta,
+.deck-row-stacked .deck-row-bar {
+  grid-column: 1 / -1;
+}
+
+.deck-row-stacked > :not(.deck-row-main) {
+  grid-row: 1;
+  grid-column: 2;
+}
+
 .deck-row-main {
   display: grid;
   gap: 4px;

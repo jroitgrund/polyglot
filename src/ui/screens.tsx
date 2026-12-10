@@ -19,6 +19,16 @@ export function Title({ title, subtitle }: Readonly<{ title: string; subtitle?: 
   );
 }
 
+/** The mark and the wordmark at the top of the deck list. */
+export function Masthead() {
+  return (
+    <header className="scr-masthead">
+      <img className="scr-masthead-mark" src="/favicon.svg" alt="" />
+      <h1 className="scr-wordmark">Polyglot</h1>
+    </header>
+  );
+}
+
 export function Section({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <section>

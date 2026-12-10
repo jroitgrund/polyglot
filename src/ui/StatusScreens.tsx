@@ -9,7 +9,7 @@ export function ErrorScreen({ message }: Readonly<{ message: string }>) {
   return (
     <Screen>
       <div className="scr-center">
-        <h1 className="scr-title">Polyglot</h1>
+        <h1 className="scr-wordmark">Polyglot</h1>
         <p className="scr-error" role="alert">
           {message}
         </p>
@@ -22,7 +22,7 @@ export function OtherTabScreen() {
   return (
     <Screen>
       <div className="scr-center">
-        <h1 className="scr-title">Polyglot</h1>
+        <h1 className="scr-wordmark">Polyglot</h1>
         <p className="scr-empty">
           Polyglot is open in another tab. Close that tab to use Polyglot here.
         </p>

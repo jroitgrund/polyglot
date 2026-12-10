@@ -344,6 +344,10 @@ Fonts are system font stacks only, with no webfonts: the system sans for the UI,
 
 The favicon (`public/favicon.svg`) is a Rosetta stone slab in lilac, with white glyphs.
 
+The wordmark "Polyglot" is set in the system serif. The deck list starts with the masthead: the
+slab mark and the wordmark. The masthead aligns with the edge of the groups. The section labels and
+the account footer align with the text inside the rows.
+
 ## Screens
 
 There is no page that shows a deck without its review, so the app has no deck page:

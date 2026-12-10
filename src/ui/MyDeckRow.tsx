@@ -30,7 +30,7 @@ export function MyDeckRow({
   }
   if (mode === "edit") {
     return (
-      <div className="deck-row">
+      <div className="deck-row deck-row-stacked">
         <DeckSummary deck={deck} />
         <button
           type="button"
@@ -56,7 +56,7 @@ function BrowseRow({ deck, actions }: Readonly<{ deck: MyDeck; actions: MyDeckRo
   }, [actions, deck.id]);
   if (deck.status.kind === "ready") {
     return (
-      <button type="button" className="deck-row" onClick={start}>
+      <button type="button" className="deck-row deck-row-stacked" onClick={start}>
         <DeckSummary deck={deck} />
         <div className="deck-row-side">
           <TodayBadge left={deck.status.today.due + deck.status.today.new} />
@@ -66,7 +66,7 @@ function BrowseRow({ deck, actions }: Readonly<{ deck: MyDeck; actions: MyDeckRo
     );
   }
   return (
-    <div className="deck-row">
+    <div className="deck-row deck-row-stacked">
       <DeckSummary deck={deck} />
       {deck.status.kind === "downloading" ? (
         <DownloadProgress fraction={deck.status.fraction} />
@@ -124,7 +124,7 @@ function TodayBadge({ left }: Readonly<{ left: number }>) {
   return left === 0 ? (
     <span className="deck-row-done">
       <CheckIcon size={16} />
-      Done
+      Done for today
     </span>
   ) : (
     <span className="deck-row-today">{left} today</span>
