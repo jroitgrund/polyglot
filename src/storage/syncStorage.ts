@@ -1,5 +1,4 @@
 import type { PersistStorage, StorageValue } from "zustand/middleware";
-import { getAccessToken } from "../auth/auth.ts";
 import { type AppData, parseAppData, serializeAppData } from "./appData.ts";
 import { loadAppData, saveAppData } from "./drive.ts";
 
@@ -7,6 +6,7 @@ const LOCAL_COPY_KEY = "polyglot-data";
 // Set while the local copy holds changes that Drive does not have yet: at start, the local copy
 // then wins over Drive.
 const UNSYNCED_KEY = "polyglot-unsynced";
+const OWNER_KEY = "polyglot-owner";
 // Waits for the end of a burst of changes, so a review session does not write Drive once per card.
 const PUSH_DELAY_MS = 2000;
 
@@ -21,7 +21,7 @@ export const syncStorage: PersistStorage<AppData> = {
       return { state: local };
     }
     try {
-      const remote = await loadAppData(await getAccessToken());
+      const remote = await loadAppData();
       window.localStorage.setItem(LOCAL_COPY_KEY, serializeAppData(remote));
       return { state: remote };
     } catch {
@@ -38,6 +38,15 @@ export const syncStorage: PersistStorage<AppData> = {
     window.localStorage.removeItem(UNSYNCED_KEY);
   },
 };
+
+// The local copy belongs to one Google account. Another account must not send it to its own Drive.
+export function claimLocalCopy(userId: string): void {
+  if (window.localStorage.getItem(OWNER_KEY) !== userId) {
+    window.localStorage.removeItem(LOCAL_COPY_KEY);
+    window.localStorage.removeItem(UNSYNCED_KEY);
+    window.localStorage.setItem(OWNER_KEY, userId);
+  }
+}
 
 window.addEventListener("online", () => {
   if (isUnsynced()) {
@@ -68,7 +77,7 @@ async function push(): Promise<void> {
     return;
   }
   try {
-    await saveAppData(await getAccessToken(), data);
+    await saveAppData(data);
   } catch {
     return;
   }

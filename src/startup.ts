@@ -1,4 +1,5 @@
 import { restoreSession } from "./auth/auth.ts";
+import { claimLocalCopy } from "./storage/syncStorage.ts";
 import { useAppStore } from "./store.ts";
 
 export type Startup =
@@ -12,6 +13,7 @@ export async function startApp(): Promise<Startup> {
     if (session === undefined) {
       return { kind: "signedOut" };
     }
+    claimLocalCopy(session.userId);
     await useAppStore.persist.rehydrate();
     return { kind: "ready", email: session.email };
   } catch (error) {

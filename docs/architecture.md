@@ -60,8 +60,16 @@ not a GitHub secret.
 
 The app asks for `access_type=offline` and `prompt=consent`, because Google returns a refresh token
 only for offline access, and only when the user sees the consent screen. oidc-client-ts keeps the
-user and its tokens in `localStorage`, so the session survives a reload. It renews the access token
-with the refresh token before it expires. If the renewal fails, the user is signed out.
+user and its tokens in `localStorage`, so the session survives a reload.
+
+`authorizedFetch` in `src/auth/auth.ts` sends every Drive request:
+
+1. It sends the request with the stored access token, and assumes that the token is valid.
+2. If Drive answers 401, it renews the access token with the refresh token (`signinSilent` of
+   oidc-client-ts), and sends the request again.
+3. If Google refuses the refresh token, it deletes the stored tokens (`removeUser`). Then the app
+   reloads, and shows the sign-in page as if it never had a session.
+4. If the network fails, it keeps the tokens, so the app works offline.
 
 The OAuth client accepts the redirect URIs `http://localhost:5173/` and
 `https://polyglot.jroitgrund.workers.dev/`. Google matches redirect URIs exactly, so each must end
@@ -85,7 +93,7 @@ All app data is one JSON file in `appDataFolder`. Its name is the constant `poly
 When the app loads (`src/startup.ts`), before the first render:
 
 1. If the URL is the redirect back from Google, the app redeems the code. Otherwise it reads the
-   stored user, and renews the access token if it expired.
+   stored user, with no network request.
 2. If there is no user, the app shows the sign-in page.
 3. The Zustand store hydrates through the sync storage (see below). When the storage reads Drive,
    it parses `polyglot-data` with a Zod schema. If the file does not exist, or does not parse, it
@@ -99,6 +107,9 @@ Sync between devices:
   `src/storage/syncStorage.ts`. The store hydrates only after sign-in.
 - `localStorage` holds a copy of the state on the device, and the flag `polyglot-unsynced`. The
   flag means that the local copy has changes that Drive does not have yet.
+- The local copy belongs to one Google account, which `polyglot-owner` records. If another account
+  signs in, the app deletes the local copy and the flag, so the data of one account never goes to
+  the Drive of another.
 - On each change, the storage writes the local copy and sets the flag at once. It writes Drive 2
   seconds after the last change. When the Drive write succeeds, it clears the flag. When it fails,
   it tries again at the next change and when the browser goes back online.
