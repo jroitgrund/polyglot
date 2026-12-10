@@ -1,23 +1,25 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter } from "react-router";
-import { RouterProvider } from "react-router/dom";
-import { onSignOut } from "./auth/auth.ts";
-import { routes } from "./routes.ts";
+import { tabLock } from "./tabLock.ts";
+import { AppFrame } from "./ui/AppFrame.tsx";
+import { OtherTabScreen } from "./ui/StatusScreens.tsx";
 
-const root = document.querySelector("#root");
-if (!root) {
+const rootElement = document.querySelector("#root");
+if (!rootElement) {
   throw new Error("index.html has no #root element");
 }
+const root = createRoot(rootElement);
 
-const router = createBrowserRouter(routes);
-
-onSignOut(() => {
-  void router.navigate("/sign-in");
+// Two tabs would overwrite each other's data, so the app modules load only in the tab that holds
+// the lock.
+await tabLock(() => {
+  root.render(
+    <StrictMode>
+      <AppFrame>
+        <OtherTabScreen />
+      </AppFrame>
+    </StrictMode>,
+  );
 });
-
-createRoot(root).render(
-  <StrictMode>
-    <RouterProvider router={router} />
-  </StrictMode>,
-);
+const { createApp } = await import("./app.tsx");
+root.render(<StrictMode>{createApp()}</StrictMode>);

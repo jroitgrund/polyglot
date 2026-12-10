@@ -5,6 +5,7 @@ import { type DeckListActions, DeckListScreen } from "../ui/DeckListScreen.tsx";
 import { ReviewScreen } from "../ui/ReviewScreen.tsx";
 import { SessionDoneScreen } from "../ui/SessionDoneScreen.tsx";
 import { SignInScreen } from "../ui/SignInScreen.tsx";
+import { OtherTabScreen } from "../ui/StatusScreens.tsx";
 import type { DeckListMode, MyDeck } from "../ui/types.ts";
 import {
   availableDecks,
@@ -26,6 +27,7 @@ const SCREENS = [
   "decks-empty",
   "review",
   "done",
+  "other-tab",
 ] as const;
 
 type Screen = (typeof SCREENS)[number];
@@ -48,6 +50,7 @@ const GALLERY: readonly { readonly label: string; readonly query: string }[] = [
   { label: "Review, listen card", query: "s=review&card=2" },
   { label: "Review, listen card revealed", query: "s=review&card=2&revealed=1" },
   { label: "Done for today", query: "s=done" },
+  { label: "Open in another tab", query: "s=other-tab" },
 ];
 
 const NO_DECKS: readonly MyDeck[] = [];
@@ -97,6 +100,7 @@ const RENDER: Readonly<Record<Screen, (nav: Nav) => ReactNode>> = {
       onReviewAhead={nav.toReview}
     />
   ),
+  "other-tab": () => <OtherTabScreen />,
 };
 
 function PrototypeDeckList({

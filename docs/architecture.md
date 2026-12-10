@@ -91,6 +91,18 @@ with `/`.
 The OAuth client lives in the Google Cloud project `polyglot-517310`. Its client ID is public and
 is hardcoded in the app: `376693674625-7bk9s8b55hk5rl47sku769ecg78vdaja.apps.googleusercontent.com`.
 
+## Tabs
+
+Only one tab runs the app. Two tabs would each keep their own copy of the data in memory, and
+each would overwrite the changes of the other.
+
+- `src/main.tsx` takes the Web Lock `polyglot-tab` (`src/tabLock.ts`) before it loads any other
+  app module. The tab keeps the lock until it closes. The browser then releases it, also after a
+  crash.
+- If another tab holds the lock, the tab shows "Polyglot is open in another tab", and waits. When
+  the other tab closes, it gets the lock, and the app starts.
+- `src/app.tsx` creates the router. `src/main.tsx` imports it only after it gets the lock.
+
 ## Routes
 
 `src/routes.ts` lists the routes. Their loaders (`src/loaders.ts`) run before a route renders:
