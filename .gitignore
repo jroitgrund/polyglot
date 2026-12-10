@@ -41,4 +41,4 @@ UP-TO-YOU.md
 *.apkg
 
 # deck files, in R2 only, never in git
-decks/
+/decks/
