@@ -1,13 +1,12 @@
 import { z } from "zod";
-import { deckProgressSchema } from "../core/progress.ts";
+import { librarySchema } from "../core/library.ts";
 
 export const APP_DATA_FILE_NAME = "polyglot-data";
 
 const appDataSchema = z
   .object({
     version: z.literal(1),
-    /** The review state of each deck, by deck UUID. */
-    decks: z.record(z.uuid(), deckProgressSchema).readonly().default({}),
+    decks: librarySchema.default({}),
   })
   .readonly();
 

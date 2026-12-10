@@ -1,13 +1,16 @@
 import { omit } from "es-toolkit";
+import { z } from "zod";
 import { DECKS } from "./catalog.ts";
 import type { DeckInfo } from "./deck.ts";
-import { type DeckProgress, EMPTY_DECK_PROGRESS } from "./progress.ts";
+import { type DeckProgress, deckProgressSchema, EMPTY_DECK_PROGRESS } from "./progress.ts";
 
 /**
  * The review state of each deck that the user added, by deck UUID. A deck is added exactly when
  * the library holds its progress.
  */
-export type Library = Readonly<Record<string, DeckProgress>>;
+export const librarySchema = z.record(z.uuid(), deckProgressSchema).readonly();
+
+export type Library = z.infer<typeof librarySchema>;
 
 export function isAdded(library: Library, deckId: string): boolean {
   return library[deckId] !== undefined;
