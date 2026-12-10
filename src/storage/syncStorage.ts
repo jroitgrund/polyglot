@@ -1,4 +1,5 @@
 import type { PersistStorage, StorageValue } from "zustand/middleware";
+import { errorMessage } from "../errors.ts";
 import { type AppData, DEFAULT_APP_DATA, parseAppData, serializeAppData } from "./appData.ts";
 import { syncWithDrive } from "./drive.ts";
 
@@ -45,7 +46,10 @@ export function createSyncStorage(onSynced: (data: AppData) => void): PersistSto
         // With no local copy, there is no true data to start from. A start from the default data
         // would let the next change erase the Drive file.
         if (local === undefined) {
-          throw error;
+          throw new Error(
+            `This device has no copy of your data, and the sync with Google Drive failed: ${errorMessage(error)}`,
+            { cause: error },
+          );
         }
         return { state: local };
       }

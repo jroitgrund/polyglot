@@ -160,8 +160,8 @@ Sync between devices:
   conditional write). The erased device still has its changes in its local copy, and its next
   sync merges them in again.
 - If Drive cannot be reached at start, the app starts from the local copy. If the device has no
-  local copy, the app does not start: it shows "The app could not start", and the next navigation
-  or reload tries again. A start from the default data would let the next change erase the Drive
+  local copy, the app does not start: it shows "The app could not start" with the error of the
+  sync, and the next navigation or reload tries again. A start from the default data would let the next change erase the Drive
   file.
 - A Drive file or local copy that does not parse, for example data of an older version, counts as
   no data, and the sync writes over it.

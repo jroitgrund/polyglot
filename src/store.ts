@@ -2,9 +2,14 @@ import { isEqual } from "es-toolkit";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import * as library from "./core/library.ts";
+import { errorMessage } from "./errors.ts";
 import type { DeckProgress } from "./core/progress.ts";
 import { type AppData, DEFAULT_APP_DATA, mergeAppData } from "./storage/appData.ts";
 import { createSyncStorage, LOCAL_COPY_KEY } from "./storage/syncStorage.ts";
+
+// The persist middleware does not throw the error of a failed hydration. It gives it only to this
+// callback.
+let hydrationError: unknown;
 
 export const useAppStore = create<AppData>()(
   persist(() => DEFAULT_APP_DATA, {
@@ -13,6 +18,9 @@ export const useAppStore = create<AppData>()(
       mergeIntoStore(synced);
     }),
     skipHydration: true,
+    onRehydrateStorage: () => (_state, error) => {
+      hydrationError = error;
+    },
   }),
 );
 
@@ -40,7 +48,7 @@ export async function hydrateAppStore(): Promise<void> {
     await useAppStore.persist.rehydrate();
   }
   if (!useAppStore.persist.hasHydrated()) {
-    throw new Error("Google Drive cannot be reached, and this device has no copy of your data.");
+    throw new Error(errorMessage(hydrationError));
   }
 }
 
