@@ -4,13 +4,9 @@ Planned work that is not done. Remove an item in the commit that completes it.
 
 ## Setup
 
-- [ ] Create the public GitHub repo `jroitgrund/polyglot`.
-- [ ] Scaffold the blank page: Vite 8, React, TypeScript, pnpm.
-- [ ] Add Oxlint (type-aware), oxfmt and Vitest.
-- [ ] Add the `ci` workflow: lint, format check, type check, tests, build.
-- [ ] Create the Cloudflare Pages project `polyglot`.
-- [ ] Create the `production` environment, limited to `main`, with `CLOUDFLARE_API_TOKEN`.
-- [ ] Add the `deploy` job: deploy to Cloudflare Pages, then check the deployed URL.
+- [ ] Create a Cloudflare API token (Workers Scripts: Edit) and store it as
+      `CLOUDFLARE_API_TOKEN` in the `production` environment.
+- [ ] Check that the first deploy from `main` succeeds.
 
 ## Features
 

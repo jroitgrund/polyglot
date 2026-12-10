@@ -21,19 +21,19 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 
 | Concern             | Choice                                                  |
 | ------------------- | ------------------------------------------------------- |
-| Runtime for tooling | Node 26 (current LTS), pinned in `.node-version`        |
+| Runtime for tooling | Node 26 (current LTS), pinned in `.node-version` (fnm)  |
 | Package manager     | pnpm, pinned with `packageManager` in `package.json`    |
 | Language            | TypeScript, strict                                      |
 | UI                  | React                                                   |
 | State               | Zustand                                                 |
 | Build               | Vite 8 (Rolldown bundler)                               |
-| PWA                 | vite-plugin-pwa (not added yet)                         |
+| PWA                 | vite-plugin-pwa (not added yet, see [PWA](#pwa))        |
 | Lint                | Oxlint, with type-aware rules through `oxlint-tsgolint` |
 | Format              | oxfmt                                                   |
 | Tests               | Vitest                                                  |
 | Auth                | `@azure/msal-browser`, browser-only OIDC, Google only   |
 | Storage             | Google Drive `appDataFolder`                            |
-| Hosting             | Cloudflare Pages                                        |
+| Hosting             | Cloudflare Workers static assets (no Worker code)       |
 | CI/CD               | GitHub Actions                                          |
 
 ## Auth
@@ -64,18 +64,43 @@ is the only code that calls the Drive API. The Zustand store loads from it and s
 
 Prebuilt decks are static assets of the app. They are not user state.
 
+## PWA
+
+The service worker must not interfere with development:
+
+- The dev server registers no service worker (`devOptions.enabled: false`).
+- In production, a new build activates at once (`registerType: "autoUpdate"`), so a reload always
+  serves the latest deploy.
+
+## Strictness and style
+
+- TypeScript: `strict`, plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
+  `noImplicitOverride`, `noImplicitReturns`, `noPropertyAccessFromIndexSignature`,
+  `noUncheckedSideEffectImports`. Unreachable code and unused labels are errors.
+- Oxlint: the `correctness`, `suspicious`, `pedantic` and `perf` categories are errors. Type-aware
+  rules and the type check run in `pnpm lint`. Warnings fail the lint. See `.oxlintrc.json` for
+  the extra rules, for example `curly`, `strict-boolean-expressions`, no default exports, no
+  import cycles, no `Array#reduce` and no `Array#forEach`.
+- oxfmt formats all files with its defaults. CI fails if a file is not formatted.
+
 ## Deploy
 
-- Host: Cloudflare Pages, project `polyglot`, account `bddbd2feb723efae858ab1cb76d0251f`.
-- On each pull request and each push to `main`, the `ci` workflow runs lint, the format check,
-  the type check, the tests and the build.
-- On each push to `main`, the `deploy` job uploads `dist/` to Cloudflare Pages with
-  `wrangler pages deploy`, then fetches the deployed URL to check that the new build is live.
+- Host: Cloudflare Workers with static assets, Worker `polyglot`, account
+  `bddbd2feb723efae858ab1cb76d0251f`, URL https://polyglot.jroitgrund.workers.dev.
+- The Worker has no code. `wrangler.jsonc` points it at `dist/` and sets
+  `not_found_handling: "single-page-application"`: a path that matches no file returns
+  `index.html`, so the client router handles it.
+- Vite does not know the host. It builds `dist/`, and `wrangler deploy` uploads it.
+- On each pull request and each push to `main`, the `check` job of `.github/workflows/ci.yml` runs
+  the format check, lint (with type check), tests and build.
+- On each push to `main`, the `deploy` job runs `wrangler deploy` with the `dist/` of the `check`
+  job. Then it fetches the site and compares it with `dist/index.html`, to check that the new
+  build is live.
 - The `deploy` job runs in the GitHub environment `production`. Only `main` can deploy to this
   environment.
 - The environment holds the only secret of the repo: `CLOUDFLARE_API_TOKEN`, a token scoped to
-  "Cloudflare Pages: Edit" on this account. Cloudflare has no OIDC federation for GitHub Actions,
-  so a scoped API token is necessary.
+  "Workers Scripts: Edit" on this account. Cloudflare has no OIDC federation for GitHub Actions,
+  so a scoped API token is necessary. The account ID is not a secret, so it is in the workflow.
 
 ## Repo and workflow
 
