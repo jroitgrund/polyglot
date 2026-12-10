@@ -1,0 +1,237 @@
+import { type ReactNode, useCallback, useMemo } from "react";
+import { Link, useSearchParams } from "react-router";
+import { AppFrame } from "../ui/AppFrame.tsx";
+import { type DeckListActions, DeckListScreen } from "../ui/DeckListScreen.tsx";
+import { ReviewScreen } from "../ui/ReviewScreen.tsx";
+import { SessionDoneScreen } from "../ui/SessionDoneScreen.tsx";
+import { SignInScreen } from "../ui/SignInScreen.tsx";
+import type { DeckListMode, MyDeck } from "../ui/types.ts";
+import {
+  availableDecks,
+  cards,
+  darijaDeck,
+  forecast,
+  levantine,
+  myDecks,
+  sessionResult,
+} from "./fixtures.ts";
+import "./PrototypePage.css";
+
+const SCREENS = [
+  "sign-in",
+  "sign-in-error",
+  "decks",
+  "decks-edit",
+  "decks-confirm",
+  "decks-empty",
+  "review",
+  "done",
+] as const;
+
+type Screen = (typeof SCREENS)[number];
+
+function isScreen(value: string | null): value is Screen {
+  return SCREENS.some((screen) => screen === value);
+}
+
+const GALLERY: readonly { readonly label: string; readonly query: string }[] = [
+  { label: "Sign-in", query: "s=sign-in" },
+  { label: "Sign-in, failed", query: "s=sign-in-error" },
+  { label: "Deck list", query: "s=decks" },
+  { label: "Deck list, edit", query: "s=decks-edit" },
+  { label: "Deck list, confirm the removal", query: "s=decks-confirm" },
+  { label: "Deck list, first visit", query: "s=decks-empty" },
+  { label: "Review, say card", query: "s=review&card=0" },
+  { label: "Review, say card revealed", query: "s=review&card=0&revealed=1" },
+  { label: "Review, read card", query: "s=review&card=1" },
+  { label: "Review, read card revealed", query: "s=review&card=1&revealed=1" },
+  { label: "Review, listen card", query: "s=review&card=2" },
+  { label: "Review, listen card revealed", query: "s=review&card=2&revealed=1" },
+  { label: "Done for today", query: "s=done" },
+];
+
+const NO_DECKS: readonly MyDeck[] = [];
+
+const BROWSE: DeckListMode = { kind: "browse" };
+const EDIT: DeckListMode = { kind: "edit" };
+const CONFIRM: DeckListMode = { kind: "confirmRemove", deckId: levantine.id };
+
+const EMAIL = "learner@example.com";
+
+function noop(): void {
+  // The prototype has no logic behind this action.
+}
+
+interface Nav {
+  readonly card: number;
+  readonly revealed: boolean;
+  readonly deckList: DeckListActions;
+  readonly toDecks: () => void;
+  readonly toReview: () => void;
+  readonly reveal: () => void;
+  readonly answer: () => void;
+}
+
+const RENDER: Readonly<Record<Screen, (nav: Nav) => ReactNode>> = {
+  "sign-in": (nav) => <SignInScreen error={null} onSignIn={nav.toDecks} />,
+  "sign-in-error": (nav) => (
+    <SignInScreen
+      error="Polyglot needs access to its Drive folder to save your progress."
+      onSignIn={nav.toDecks}
+    />
+  ),
+  decks: (nav) => <PrototypeDeckList mode={BROWSE} decks={myDecks} nav={nav} />,
+  "decks-edit": (nav) => <PrototypeDeckList mode={EDIT} decks={myDecks} nav={nav} />,
+  "decks-confirm": (nav) => <PrototypeDeckList mode={CONFIRM} decks={myDecks} nav={nav} />,
+  "decks-empty": (nav) => <PrototypeDeckList mode={BROWSE} decks={NO_DECKS} nav={nav} />,
+  review: (nav) => <PrototypeReview nav={nav} />,
+  done: (nav) => (
+    <SessionDoneScreen
+      deckName={darijaDeck.name}
+      result={sessionResult}
+      forecast={forecast}
+      newLeft={412}
+      aheadLeft={0}
+      onClose={nav.toDecks}
+      onMoreNew={nav.toReview}
+      onReviewAhead={nav.toReview}
+    />
+  ),
+};
+
+function PrototypeDeckList({
+  mode,
+  decks,
+  nav,
+}: Readonly<{ mode: DeckListMode; decks: readonly MyDeck[]; nav: Nav }>) {
+  return (
+    <DeckListScreen
+      myDecks={decks}
+      availableDecks={availableDecks}
+      email={EMAIL}
+      mode={mode}
+      actions={nav.deckList}
+    />
+  );
+}
+
+function PrototypeReview({ nav }: Readonly<{ nav: Nav }>) {
+  const face = cards[nav.card];
+  return face === undefined ? undefined : (
+    <ReviewScreen
+      face={face}
+      languages={darijaDeck.languages}
+      revealed={nav.revealed}
+      answered={nav.card + 14}
+      total={37}
+      onClose={nav.toDecks}
+      onPlay={noop}
+      onReveal={nav.reveal}
+      onForgot={nav.answer}
+      onRemembered={nav.answer}
+    />
+  );
+}
+
+function useDeckListActions(go: (query: string) => void): DeckListActions {
+  return useMemo(
+    () => ({
+      onStart: (deckId: string) => {
+        go(deckId === levantine.id ? "s=done" : "s=review&card=0");
+      },
+      onAdd: noop,
+      onEdit: () => {
+        go("s=decks-edit");
+      },
+      onDoneEditing: () => {
+        go("s=decks");
+      },
+      onAskRemove: () => {
+        go("s=decks-confirm");
+      },
+      onCancelRemove: () => {
+        go("s=decks-edit");
+      },
+      onRemove: () => {
+        go("s=decks-edit");
+      },
+      onSignOut: () => {
+        go("s=sign-in");
+      },
+    }),
+    [go],
+  );
+}
+
+/** The flow moves through the URL, so the browser back button works. */
+function useNav(): Nav {
+  const [params, setParams] = useSearchParams();
+  const card = Number(params.get("card") ?? "0");
+  const revealed = params.get("revealed") === "1";
+  const go = useCallback(
+    (query: string) => {
+      setParams(new URLSearchParams(query));
+    },
+    [setParams],
+  );
+  const deckList = useDeckListActions(go);
+  return useMemo(
+    () => ({
+      card,
+      revealed,
+      deckList,
+      toDecks: () => {
+        go("s=decks");
+      },
+      toReview: () => {
+        go("s=review&card=0");
+      },
+      reveal: () => {
+        go(`s=review&card=${String(card)}&revealed=1`);
+      },
+      answer: () => {
+        go(card + 1 < cards.length ? `s=review&card=${String(card + 1)}` : "s=done");
+      },
+    }),
+    [go, card, revealed, deckList],
+  );
+}
+
+/** Dev-only gallery: every screen with dummy data, linked as a clickable flow. */
+export function PrototypePage() {
+  const [params] = useSearchParams();
+  const screen = params.get("s");
+  const nav = useNav();
+  return (
+    <AppFrame>
+      {isScreen(screen) ? (
+        <>
+          <Link className="proto-home" to="/prototype">
+            Screens
+          </Link>
+          {RENDER[screen](nav)}
+        </>
+      ) : (
+        <Gallery />
+      )}
+    </AppFrame>
+  );
+}
+
+function Gallery() {
+  return (
+    <main className="proto-index">
+      <div>
+        <h1>Prototype</h1>
+        <p>Dumb screens with dummy data. The buttons move through the flow.</p>
+      </div>
+      <ul className="proto-list">
+        {GALLERY.map(({ label, query }) => (
+          <li key={query}>
+            <Link to={`?${query}`}>{label}</Link>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}

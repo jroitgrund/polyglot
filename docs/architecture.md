@@ -285,8 +285,29 @@ holds it:
 Fonts are system font stacks only, with no webfonts: the system sans for the UI, the system serif
 (New York on iOS) for the card text.
 
-The favicon (`public/favicon.svg`) is a Rosetta stone slab, still in the older dusty blue and
-butter.
+The favicon (`public/favicon.svg`) is a Rosetta stone slab in lilac, with white glyphs.
+
+## Screens
+
+There is no page that shows a deck without its review, so the app has no deck page:
+
+1. Sign-in: the "Sign in with Google" button, and the error of the last sign-in.
+2. Deck list, after sign-in:
+   - "Your decks": each deck with its known, learning and new cards, and the cards left today. A
+     tap on a deck starts its review.
+   - "Edit" shows a "Remove" button on each deck. The removal asks for a confirmation in the row.
+     It deletes the review progress of the deck, so a deck that the user adds again starts from
+     zero. It also deletes the cards and the audio of the deck from the browser cache.
+   - "Add a deck": only the decks that the user did not add, each with "Add", the download
+     progress, or "Retry" after a failed download.
+   - The email of the user and "Sign out".
+3. Review: one card at a time, then "Forgot" or "Remembered". The close button goes back to the
+   deck list.
+4. Done for today: the cards reviewed today, the due cards of the next 7 days, "More new cards"
+   and "Review ahead". A tap on a deck with no cards left today opens this screen.
+
+The screens have no shared menu, tab bar or footer. Each screen has one back or close button at
+the top left.
 
 ## Code structure
 

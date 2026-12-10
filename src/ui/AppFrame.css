@@ -1,0 +1,44 @@
+.frame-backdrop {
+  display: none;
+}
+
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--ground);
+}
+
+@media (min-width: 560px) {
+  .frame-backdrop {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-rows: 1fr 1fr 1fr;
+    gap: 6vh;
+    padding: 8vh 0;
+    filter: blur(72px) saturate(1.1);
+    opacity: 0.8;
+  }
+
+  .frame-backdrop span:nth-child(1) {
+    background: var(--lilac);
+  }
+
+  .frame-backdrop span:nth-child(2) {
+    background: var(--mint);
+  }
+
+  .frame-backdrop span:nth-child(3) {
+    background: var(--coral);
+  }
+
+  .frame {
+    max-width: 430px;
+    margin: 0 auto;
+    box-shadow:
+      0 0 0 1px var(--rule),
+      0 24px 80px -24px oklch(0.25 0.03 295 / 0.25);
+  }
+}

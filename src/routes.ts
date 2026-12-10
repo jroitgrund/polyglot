@@ -17,4 +17,14 @@ export const routes: RouteObject[] = [
     ErrorBoundary: ErrorPage,
     HydrateFallback: LoadingPage,
   },
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: "/prototype",
+          lazy: async () => ({
+            Component: (await import("./prototype/PrototypePage.tsx")).PrototypePage,
+          }),
+        },
+      ]
+    : []),
 ];
