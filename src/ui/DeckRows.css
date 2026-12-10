@@ -118,6 +118,13 @@ button.deck-row:hover {
   background: var(--lilac-soft);
 }
 
+/* After the hover rule, so a disabled button does not react to the hover. */
+.deck-row-add:disabled {
+  background: var(--paper);
+  cursor: default;
+  opacity: 0.45;
+}
+
 .deck-row-download {
   display: grid;
   gap: 6px;

@@ -21,10 +21,12 @@ import "./PrototypePage.css";
 const SCREENS = [
   "sign-in",
   "sign-in-error",
+  "sign-in-offline",
   "decks",
   "decks-edit",
   "decks-confirm",
   "decks-empty",
+  "decks-offline",
   "review",
   "done",
   "other-tab",
@@ -39,10 +41,12 @@ function isScreen(value: string | null): value is Screen {
 const GALLERY: readonly { readonly label: string; readonly query: string }[] = [
   { label: "Sign-in", query: "s=sign-in" },
   { label: "Sign-in, failed", query: "s=sign-in-error" },
+  { label: "Sign-in, offline", query: "s=sign-in-offline" },
   { label: "Deck list", query: "s=decks" },
   { label: "Deck list, edit", query: "s=decks-edit" },
   { label: "Deck list, confirm the removal", query: "s=decks-confirm" },
   { label: "Deck list, first visit", query: "s=decks-empty" },
+  { label: "Deck list, offline", query: "s=decks-offline" },
   { label: "Review, say card", query: "s=review&card=0" },
   { label: "Review, say card revealed", query: "s=review&card=0&revealed=1" },
   { label: "Review, read card", query: "s=review&card=1" },
@@ -76,14 +80,19 @@ interface Nav {
 }
 
 const RENDER: Readonly<Record<Screen, (nav: Nav) => ReactNode>> = {
-  "sign-in": (nav) => <SignInScreen error={null} onSignIn={nav.toDecks} />,
+  "sign-in": (nav) => <SignInScreen error={null} online onSignIn={nav.toDecks} />,
   "sign-in-error": (nav) => (
     <SignInScreen
       error="Polyglot needs access to its Drive folder to save your progress."
+      online
       onSignIn={nav.toDecks}
     />
   ),
+  "sign-in-offline": (nav) => <SignInScreen error={null} online={false} onSignIn={nav.toDecks} />,
   decks: (nav) => <PrototypeDeckList mode={BROWSE} decks={myDecks} nav={nav} />,
+  "decks-offline": (nav) => (
+    <PrototypeDeckList mode={BROWSE} decks={myDecks} nav={nav} online={false} />
+  ),
   "decks-edit": (nav) => <PrototypeDeckList mode={EDIT} decks={myDecks} nav={nav} />,
   "decks-confirm": (nav) => <PrototypeDeckList mode={CONFIRM} decks={myDecks} nav={nav} />,
   "decks-empty": (nav) => <PrototypeDeckList mode={BROWSE} decks={NO_DECKS} nav={nav} />,
@@ -107,12 +116,14 @@ function PrototypeDeckList({
   mode,
   decks,
   nav,
-}: Readonly<{ mode: DeckListMode; decks: readonly MyDeck[]; nav: Nav }>) {
+  online = true,
+}: Readonly<{ mode: DeckListMode; decks: readonly MyDeck[]; nav: Nav; online?: boolean }>) {
   return (
     <DeckListScreen
       myDecks={decks}
       availableDecks={availableDecks}
       email={EMAIL}
+      online={online}
       mode={mode}
       actions={nav.deckList}
     />

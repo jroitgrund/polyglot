@@ -76,6 +76,15 @@
   background: var(--paper);
 }
 
+.scr-offline {
+  display: block;
+  padding: 12px 17px;
+  border-radius: var(--radius);
+  background: var(--lilac-soft);
+  color: var(--lilac-ink);
+  font-size: 15px;
+}
+
 .scr-empty {
   padding: 20px;
   border: 1px dashed var(--lilac-rim);

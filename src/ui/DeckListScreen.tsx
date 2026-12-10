@@ -1,7 +1,7 @@
 import "./screens.css";
 import { AvailableDeckRow } from "./AvailableDeckRow.tsx";
 import { MyDeckRow, type MyDeckRowActions, type MyDeckRowMode } from "./MyDeckRow.tsx";
-import { Content, Group, Masthead, Screen, Section } from "./screens.tsx";
+import { Content, Group, Masthead, OfflineNote, Screen, Section } from "./screens.tsx";
 import type { AvailableDeck, DeckListMode, MyDeck } from "./types.ts";
 
 export interface DeckListActions extends MyDeckRowActions {
@@ -15,12 +15,14 @@ export function DeckListScreen({
   myDecks,
   availableDecks,
   email,
+  online,
   mode,
   actions,
 }: Readonly<{
   myDecks: readonly MyDeck[];
   availableDecks: readonly AvailableDeck[];
   email: string;
+  online: boolean;
   mode: DeckListMode;
   actions: DeckListActions;
 }>) {
@@ -28,12 +30,18 @@ export function DeckListScreen({
     <Screen>
       <Content>
         <Masthead />
-        <MyDecks decks={myDecks} mode={mode} actions={actions} />
+        {online ? undefined : (
+          <OfflineNote>
+            You are offline. Your progress syncs when you are back online. You can add a deck only
+            online.
+          </OfflineNote>
+        )}
+        <MyDecks decks={myDecks} online={online} mode={mode} actions={actions} />
         {availableDecks.length === 0 ? undefined : (
           <Section title="Add a deck">
             <Group>
               {availableDecks.map((deck) => (
-                <AvailableDeckRow key={deck.id} deck={deck} onAdd={actions.onAdd} />
+                <AvailableDeckRow key={deck.id} deck={deck} online={online} onAdd={actions.onAdd} />
               ))}
             </Group>
           </Section>
@@ -58,9 +66,15 @@ function rowMode(mode: DeckListMode, deckId: string): MyDeckRowMode {
 
 function MyDecks({
   decks,
+  online,
   mode,
   actions,
-}: Readonly<{ decks: readonly MyDeck[]; mode: DeckListMode; actions: DeckListActions }>) {
+}: Readonly<{
+  decks: readonly MyDeck[];
+  online: boolean;
+  mode: DeckListMode;
+  actions: DeckListActions;
+}>) {
   const editing = mode.kind !== "browse";
   return (
     <section>
@@ -81,7 +95,13 @@ function MyDecks({
       ) : (
         <Group>
           {decks.map((deck) => (
-            <MyDeckRow key={deck.id} deck={deck} mode={rowMode(mode, deck.id)} actions={actions} />
+            <MyDeckRow
+              key={deck.id}
+              deck={deck}
+              online={online}
+              mode={rowMode(mode, deck.id)}
+              actions={actions}
+            />
           ))}
         </Group>
       )}

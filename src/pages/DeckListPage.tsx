@@ -6,7 +6,7 @@ import type { DeckListData } from "../loaders.ts";
 import { addDeck, removeDeck, useAppStore } from "../store.ts";
 import { type DeckListActions, DeckListScreen } from "../ui/DeckListScreen.tsx";
 import type { DeckListMode } from "../ui/types.ts";
-import { useNow } from "./useNow.ts";
+import { useNow, useOnline } from "./browserState.ts";
 import { deckListView } from "./views.ts";
 
 const BROWSE: DeckListMode = { kind: "browse" };
@@ -17,6 +17,7 @@ export function DeckListPage() {
   const library = useAppStore((data) => data.decks);
   const downloads = useDeckStore((state) => state.downloads);
   const now = useNow();
+  const online = useOnline();
   const [mode, setMode] = useState(BROWSE);
   const view = useMemo(() => deckListView(library, downloads, now), [library, downloads, now]);
   const actions = useDeckListActions(view.myDecks.length, setMode);
@@ -25,6 +26,7 @@ export function DeckListPage() {
       myDecks={view.myDecks}
       availableDecks={view.availableDecks}
       email={email}
+      online={online}
       mode={mode}
       actions={actions}
     />

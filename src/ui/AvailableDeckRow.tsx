@@ -5,8 +5,9 @@ import type { AvailableDeck } from "./types.ts";
 
 export function AvailableDeckRow({
   deck,
+  online,
   onAdd,
-}: Readonly<{ deck: AvailableDeck; onAdd: (deckId: string) => void }>) {
+}: Readonly<{ deck: AvailableDeck; online: boolean; onAdd: (deckId: string) => void }>) {
   const add = useCallback(() => {
     onAdd(deck.id);
   }, [onAdd, deck.id]);
@@ -19,7 +20,13 @@ export function AvailableDeckRow({
           {deck.languages.foreign} · {deck.cardCount} cards
         </p>
       </div>
-      <button type="button" className="deck-row-add" aria-label={`Add ${deck.name}`} onClick={add}>
+      <button
+        type="button"
+        className="deck-row-add"
+        aria-label={`Add ${deck.name}`}
+        disabled={!online}
+        onClick={add}
+      >
         <PlusIcon size={18} />
         Add
       </button>

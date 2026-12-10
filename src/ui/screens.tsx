@@ -29,6 +29,10 @@ export function Masthead() {
   );
 }
 
+export function OfflineNote({ children }: Readonly<{ children: ReactNode }>) {
+  return <output className="scr-offline">{children}</output>;
+}
+
 export function Section({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <section>

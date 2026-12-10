@@ -6,7 +6,7 @@ import type { ReviewData } from "../loaders.ts";
 import { useAppStore } from "../store.ts";
 import { CardPage } from "./CardPage.tsx";
 import { DonePage } from "./DonePage.tsx";
-import { useNow } from "./useNow.ts";
+import { useNow } from "./browserState.ts";
 
 /** The review of one deck. When no card is left today, it shows "Done for today". */
 export function ReviewPage() {

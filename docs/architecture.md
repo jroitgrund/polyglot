@@ -8,7 +8,7 @@ Update it in the same commit as the change that alters a decision.
 Polyglot (working name) is a spaced-repetition flashcard app, a replacement for Anki, for
 languages only. It ships prebuilt decks. Users do not build their own decks.
 
-The app runs entirely in the browser. Later it also installs as a PWA.
+The app runs entirely in the browser, and installs as a PWA.
 
 ## Constraints
 
@@ -35,7 +35,7 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 | Array and object    | es-toolkit                                               |
 | Dates               | date-fns, on the native `Date`                           |
 | Build               | Vite 8 (Rolldown bundler)                                |
-| PWA                 | vite-plugin-pwa (not added yet, see [PWA](#pwa))         |
+| PWA                 | vite-plugin-pwa, Workbox `generateSW`                    |
 | Lint                | Oxlint, with type-aware rules through `oxlint-tsgolint`  |
 | Format              | oxfmt                                                    |
 | Tests               | Vitest                                                   |
@@ -343,14 +343,59 @@ The app shows one deck at a time. Each deck has its own daily session.
 
 ## PWA
 
+`vite.config.ts` configures vite-plugin-pwa:
+
+- The manifest: `display: standalone`, `orientation: portrait`, theme and background color
+  `--ground` in sRGB.
+- The icons: the plugin generates the PNG icons and `favicon.ico` from `public/favicon.svg` at
+  build (preset `minimal-2023`), and adds their links to `index.html`. iOS takes only the PNG
+  `apple-touch-icon` for the home screen.
+- The service worker precaches the whole build, also the lazy FSRS model chunks. Every navigation,
+  also the redirect back from Google, gets the precached `index.html`. So the app starts with no
+  network: the shell comes from the precache, the data from the local copy, the decks from
+  `polyglot-decks`.
+- The service worker serves only the app shell. It must not cache the deck bucket, because the
+  page already caches the deck files in `polyglot-decks`, and the two caches would get out of
+  step. It does not touch Drive or Google sign-in.
+
+Updates:
+
+- The browser checks for a new `sw.js` at each navigation. The app routes in the client, so the
+  check runs at the start of the app.
+- A new build activates at once (`registerType: "autoUpdate"`). `src/main.tsx` registers the
+  service worker through `virtual:pwa-register`, which then reloads the page. Without the reload,
+  the page of the old build asks for its lazy chunks, which the new service worker deleted.
+- So the first start after a deploy shows the old build for a few seconds, then the new one. The
+  store writes each change to `localStorage` at once, so the reload loses at most the reveal of
+  the current card.
+- A broken service worker can keep users on a broken build. The escape is a deploy with
+  `selfDestroying: true`, which removes the service worker and its caches.
+
 The service worker must not interfere with development:
 
 - The dev server registers no service worker (`devOptions.enabled: false`).
-- In production, a new build activates at once (`registerType: "autoUpdate"`), so a reload always
-  serves the latest deploy.
+- Test the service worker with `pnpm build && pnpm preview`, on http://localhost:4173. It is
+  another origin than the dev server, so its service worker never serves the dev server. Google
+  sign-in does not accept this origin.
 
-The service worker serves only the app shell. It must not cache the deck bucket, because the page
-already caches the deck files in `polyglot-decks`, and the two caches would get out of step.
+### Offline
+
+`useOnline()` in `src/pages/browserState.ts` reads `navigator.onLine`. A browser can report a
+network that does not reach the internet, so the app still handles each failed request.
+
+With no network:
+
+- The deck list and the sign-in page show "You are offline".
+- "Add", "Retry" and "Sign in with Google" are disabled, because they need the network. When the
+  network is back, the deck sync starts the failed downloads again.
+- The review, "Remove" and "Sign out" work. The Drive sync runs when the network is back.
+
+iOS:
+
+- An app on the home screen has its own storage, apart from Safari. So the user signs in again in
+  it, and it downloads the decks again.
+- Safari deletes the storage of a site after 7 days with no use. An app on the home screen is
+  exempt.
 
 ## Visual identity
 
@@ -426,7 +471,8 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
   result and render it. A component holds no domain logic.
 - `src/pages/` holds the pages, which connect the store, the router and the core to `src/ui/`.
   `src/pages/views.ts` maps the output of the core to the props of the screens.
-- A page reads the time through `useNow()`, which updates each minute. Event handlers read the
+- A page reads the time through `useNow()` in `src/pages/browserState.ts`, which updates each
+  minute. Event handlers read the
   clock themselves, so each answer gets its exact time.
 - `src/ui/` holds the presentational components: props in, JSX out, with no store, router, loader
   or core call. Callbacks are props. The screens nest smaller parts (slab, band, rows, action bar),

@@ -5,6 +5,7 @@ import { errorMessage } from "../errors.ts";
 import { AppFrame } from "../ui/AppFrame.tsx";
 import { SignInScreen } from "../ui/SignInScreen.tsx";
 import { ErrorScreen } from "../ui/StatusScreens.tsx";
+import { useOnline } from "./browserState.ts";
 
 export function AppLayout() {
   return (
@@ -16,10 +17,11 @@ export function AppLayout() {
 
 export function SignInPage() {
   const [searchParams] = useSearchParams();
+  const online = useOnline();
   const handleSignIn = useCallback(() => {
     void signIn();
   }, []);
-  return <SignInScreen error={searchParams.get("error")} onSignIn={handleSignIn} />;
+  return <SignInScreen error={searchParams.get("error")} online={online} onSignIn={handleSignIn} />;
 }
 
 export function ErrorPage() {

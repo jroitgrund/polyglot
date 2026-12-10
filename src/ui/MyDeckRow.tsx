@@ -16,9 +16,10 @@ export interface MyDeckRowActions {
 
 export function MyDeckRow({
   deck,
+  online,
   mode,
   actions,
-}: Readonly<{ deck: MyDeck; mode: MyDeckRowMode; actions: MyDeckRowActions }>) {
+}: Readonly<{ deck: MyDeck; online: boolean; mode: MyDeckRowMode; actions: MyDeckRowActions }>) {
   const askRemove = useCallback(() => {
     actions.onAskRemove(deck.id);
   }, [actions, deck.id]);
@@ -44,10 +45,14 @@ export function MyDeckRow({
       </div>
     );
   }
-  return <BrowseRow deck={deck} actions={actions} />;
+  return <BrowseRow deck={deck} online={online} actions={actions} />;
 }
 
-function BrowseRow({ deck, actions }: Readonly<{ deck: MyDeck; actions: MyDeckRowActions }>) {
+function BrowseRow({
+  deck,
+  online,
+  actions,
+}: Readonly<{ deck: MyDeck; online: boolean; actions: MyDeckRowActions }>) {
   const start = useCallback(() => {
     actions.onStart(deck.id);
   }, [actions, deck.id]);
@@ -75,6 +80,7 @@ function BrowseRow({ deck, actions }: Readonly<{ deck: MyDeck; actions: MyDeckRo
           type="button"
           className="deck-row-add deck-row-failed"
           aria-label={`Retry the download of ${deck.name}: ${deck.status.message}`}
+          disabled={!online}
           onClick={retry}
         >
           <RetryIcon size={18} />

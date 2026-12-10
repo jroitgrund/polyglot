@@ -1,11 +1,12 @@
 import "./screens.css";
 import { ActionBar, Button } from "./controls.tsx";
-import { Screen } from "./screens.tsx";
+import { OfflineNote, Screen } from "./screens.tsx";
 
 export function SignInScreen({
   error,
+  online,
   onSignIn,
-}: Readonly<{ error: string | null; onSignIn: () => void }>) {
+}: Readonly<{ error: string | null; online: boolean; onSignIn: () => void }>) {
   return (
     <Screen>
       <div className="scr-center">
@@ -19,9 +20,12 @@ export function SignInScreen({
             Sign-in failed: {error}
           </p>
         )}
+        {online ? undefined : (
+          <OfflineNote>You are offline. Sign-in needs the network.</OfflineNote>
+        )}
       </div>
       <ActionBar>
-        <Button variant="primary" onClick={onSignIn}>
+        <Button variant="primary" disabled={!online} onClick={onSignIn}>
           Sign in with Google
         </Button>
       </ActionBar>
