@@ -58,6 +58,17 @@ export function at(day: number, hour = 9): Date {
   return new Date(2026, 0, day, hour);
 }
 
+/** Runs `run` with the device in another time zone, as after a flight. */
+export function inTimeZone<T>(timeZone: string, run: () => T): T {
+  const previous = process.env["TZ"];
+  process.env["TZ"] = timeZone;
+  try {
+    return run();
+  } finally {
+    process.env["TZ"] = previous;
+  }
+}
+
 /** Saves the progress to the Drive format and reads it back, as the app does between days. */
 function saveAndLoad(progress: DeckProgress): DeckProgress {
   const decks = { [DECK_ID]: { addedAt: at(1), progress } };

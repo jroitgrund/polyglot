@@ -330,7 +330,8 @@ The app shows one deck at a time. Each deck has its own daily session.
     later, but less far than after a review on time. The sibling rule applies. Cards that the user
     reviewed today do not show: a second "Remembered" on the same day gives too long an interval,
     as with siblings.
-- A day starts at 4 am local time.
+- A day starts at 4 am local time. The day never goes back: after a time zone change to the west,
+  the session keeps the stored day until the local day reaches it.
 - A card that fails often gets no special handling.
 - Audio plays when its side shows, with a replay button. A `read` or `listen` card plays it with
   the prompt, a `say` card at the reveal.

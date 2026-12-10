@@ -1,8 +1,9 @@
+import { addMinutes } from "date-fns";
 import { range } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import { EMPTY_DECK_PROGRESS } from "../core/progress.ts";
 import { addNewCards, session } from "../core/session.ts";
-import { at, deckOf, ids, lastDay, study, studyDays } from "./simulation.ts";
+import { at, deckOf, ids, inTimeZone, lastDay, study, studyDays } from "./simulation.ts";
 
 describe("siblings", () => {
   const deck = deckOf(10, () => ["read", "listen", "say"]);
@@ -39,6 +40,16 @@ describe("more new cards", () => {
   test("counts for today only", () => {
     const nextDay = session(deck, withTen.progress, at(2)).queue;
     expect(nextDay).toEqual(deck.cards.slice(30, 50));
+  });
+
+  test("stays after a flight to the west, which moves the local day back", () => {
+    const paris = new Date("2026-01-02T04:00:00Z");
+    const newYork = new Date("2026-01-02T04:30:00Z");
+    const tapped = inTimeZone("Europe/Paris", () =>
+      addNewCards(study(deck, EMPTY_DECK_PROGRESS, paris).progress, addMinutes(paris, 10)),
+    );
+    const queue = inTimeZone("America/New_York", () => session(deck, tapped, newYork).queue);
+    expect(ids(queue)).toEqual(ids(deck.cards.slice(20, 30)));
   });
 
   test("is not available when no new card is left", () => {

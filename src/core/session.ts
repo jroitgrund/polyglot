@@ -165,8 +165,12 @@ export function answeredOn(progress: DeckProgress, card: Card, day: Day): boolea
 }
 
 /** The fields of `progress.today` for `day`. They reset when a new day starts. */
+/**
+ * The day never goes back. After a time zone change to the west, the local day can be the day
+ * before the stored one: the stored day then stays, so its "more" cards and "Forgot" answers stay.
+ */
 export function todayOf(progress: DeckProgress, day: Day): Today {
-  return progress.today?.day === day.key
+  return progress.today !== null && progress.today.day >= day.key
     ? progress.today
     : { day: day.key, extraNew: 0, ahead: [], forgotten: [] };
 }
