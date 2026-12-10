@@ -1,3 +1,4 @@
+import { uniq, uniqBy } from "es-toolkit";
 import Papa from "papaparse";
 import { z } from "zod";
 
@@ -69,7 +70,7 @@ const rowSchema = z
     foreign: { text: row.foreign_text, note: row.foreign_note },
     audio: row.audio === null ? null : `${row.id}-${row.audio}.m4a`,
   }))
-  .refine((row) => new Set(row.cards).size === row.cards.length, "A row repeats a card.")
+  .refine((row) => uniq(row.cards).length === row.cards.length, "A row repeats a card.")
   .refine(
     (row) => !row.cards.includes("listen") || row.audio !== null,
     "A row with a listen card has no audio.",
@@ -79,7 +80,7 @@ const rowsSchema = z
   .array(rowSchema)
   .readonly()
   .refine(
-    (rows) => new Set(rows.map((row) => row.id)).size === rows.length,
+    (rows) => uniqBy(rows, (row) => row.id).length === rows.length,
     "Two rows have the same id.",
   );
 

@@ -1,3 +1,5 @@
+import { addSeconds } from "date-fns";
+import { range } from "es-toolkit";
 import type { Card, CardKind, Deck } from "../core/deck.ts";
 import { parseDeck } from "../core/deck.ts";
 import { createScheduler, type Grade } from "../core/fsrs.ts";
@@ -47,7 +49,7 @@ export function loadDeck(csv: string): Deck {
 }
 
 export function deckOf(count: number, cards: (index: number) => readonly CardKind[]): Deck {
-  return loadDeck(deckCsv(Array.from({ length: count }, (_, index) => cards(index))));
+  return loadDeck(deckCsv(range(count).map((index) => cards(index))));
 }
 
 /** The local time `hour` on day `day` of January 2026. */
@@ -81,7 +83,7 @@ export function study(
   return study(
     deck,
     answer(scheduler, progress, card, given, now),
-    new Date(now.getTime() + SECONDS_PER_ANSWER * 1000),
+    addSeconds(now, SECONDS_PER_ANSWER),
     grade,
     [...answers, { card, grade: given, at: now }],
   );

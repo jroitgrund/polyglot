@@ -1,3 +1,4 @@
+import { sortBy, uniqBy } from "es-toolkit";
 import type { Card, Deck } from "./deck.ts";
 import { type Day, dayOf } from "./day.ts";
 import type { Grade, Scheduler } from "./fsrs.ts";
@@ -169,14 +170,12 @@ function rowsOf(cards: readonly Classified[]): ReadonlySet<string> {
 }
 
 function byDue(cards: readonly Classified[]): readonly Classified[] {
-  return cards.toSorted((a, b) => a.dueAt - b.dueAt);
+  return sortBy(cards, ["dueAt"]);
 }
 
 /** Keeps the first card of each row. */
 function onePerRow(cards: readonly Classified[]): readonly Classified[] {
-  return [...Map.groupBy(cards, (card) => card.rowId).values()].flatMap(
-    (row: readonly Classified[]) => row.slice(0, 1),
-  );
+  return uniqBy(cards, (card) => card.rowId);
 }
 
 interface MixList {

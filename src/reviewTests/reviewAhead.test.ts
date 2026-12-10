@@ -1,3 +1,4 @@
+import { sortBy } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import type { Card } from "../core/deck.ts";
 import { dayOf } from "../core/day.ts";
@@ -16,7 +17,6 @@ describe("review ahead", () => {
   const afterDay1 = defined(day1).progress;
   const afterDay2 = defined(day2).progress;
   const learnedDay1 = deck.cards.slice(0, 20);
-  const time = (card: Card) => dueAt(afterDay2, card).getTime();
   const first = study(deck, reviewAhead(deck, afterDay2, at(2, 20)), at(2, 20));
 
   test("is not available for cards that the user answered today", () => {
@@ -24,7 +24,7 @@ describe("review ahead", () => {
   });
 
   test("adds the 10 cards with the earliest due date", () => {
-    const earliest = learnedDay1.toSorted((a, b) => time(a) - time(b)).slice(0, 10);
+    const earliest = sortBy(learnedDay1, [(card) => dueAt(afterDay2, card)]).slice(0, 10);
     expect(ids(first.answers.map((given) => given.card))).toEqual(ids(earliest));
   });
 
@@ -41,7 +41,7 @@ describe("review ahead", () => {
   test("adds the next 10 cards the second time, and none the third time", () => {
     const second = study(deck, reviewAhead(deck, first.progress, at(2, 21)), at(2, 21));
     const answered = [...first.answers, ...second.answers].map((given) => given.card);
-    expect(new Set(ids(answered))).toEqual(new Set(ids(learnedDay1)));
+    expect(ids(sortBy(answered, ["id"]))).toEqual(ids(sortBy(learnedDay1, ["id"])));
     expect(session(deck, second.progress, at(2, 22)).canReviewAhead).toBe(false);
   });
 

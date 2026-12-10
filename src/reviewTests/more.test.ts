@@ -1,3 +1,4 @@
+import { range } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import { EMPTY_DECK_PROGRESS } from "../core/progress.ts";
 import { addNewCards, session } from "../core/session.ts";
@@ -9,9 +10,9 @@ describe("siblings", () => {
 
   test("show one card of a row per day", () => {
     expect(history.map((day) => day.answers.map((given) => given.card.kind))).toEqual([
-      Array.from({ length: 10 }, () => "read"),
-      Array.from({ length: 10 }, () => "listen"),
-      Array.from({ length: 10 }, () => "say"),
+      range(10).map(() => "read"),
+      range(10).map(() => "listen"),
+      range(10).map(() => "say"),
     ]);
   });
 

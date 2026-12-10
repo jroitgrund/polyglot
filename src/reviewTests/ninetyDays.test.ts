@@ -1,3 +1,5 @@
+import { subDays } from "date-fns";
+import { uniqBy, windowed } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import type { CardKind } from "../core/deck.ts";
 import { dayOf } from "../core/day.ts";
@@ -6,7 +8,6 @@ import { session } from "../core/session.ts";
 import { at, deckOf, defined, ids, lastDay, newFlags, studyDays } from "./simulation.ts";
 
 const ROW_KINDS: readonly (readonly CardKind[])[] = [["read", "say"], ["listen", "say"], ["say"]];
-const DAY_MS = 24 * 3600 * 1000;
 
 const deck = deckOf(120, (index) => defined(ROW_KINDS[index % ROW_KINDS.length]));
 const history = studyDays(deck, 90);
@@ -23,7 +24,7 @@ describe("90 days of daily sessions: new cards and siblings", () => {
 
   test("never shows two siblings on the same day", () => {
     const repeatedRows = history.filter(
-      (day) => new Set(day.answers.map((given) => given.card.row.id)).size < day.answers.length,
+      (day) => uniqBy(day.answers, (given) => given.card.row.id).length < day.answers.length,
     );
     expect(repeatedRows).toEqual([]);
   });
@@ -32,7 +33,7 @@ describe("90 days of daily sessions: new cards and siblings", () => {
     const late = history.flatMap((day) =>
       Object.entries(day.before.cards).filter(
         ([, state]: readonly [string, CardProgress]) =>
-          state.fsrs.dueAt.getTime() < dayOf(at(day.day)).start.getTime() - DAY_MS,
+          state.fsrs.dueAt < subDays(dayOf(at(day.day)).start, 1),
       ),
     );
     expect(late).toEqual([]);
@@ -68,8 +69,12 @@ describe("90 days of daily sessions: order and spacing", () => {
     const times = history.flatMap((day) =>
       day.answers.filter((given) => given.card === card).map((given) => given.at.getTime()),
     );
-    const gaps = times.slice(1).map((time, index) => time - defined(times[index]));
+    const gaps = windowed(times, 2).map(
+      ([before = 0, after = 0]: readonly number[]) => after - before,
+    );
     expect(gaps.length).toBeGreaterThanOrEqual(2);
-    expect(gaps.slice(1).filter((gap, index) => gap <= defined(gaps[index]))).toEqual([]);
+    expect(
+      windowed(gaps, 2).filter(([before = 0, after = 0]: readonly number[]) => after <= before),
+    ).toEqual([]);
   });
 });

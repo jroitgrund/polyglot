@@ -32,6 +32,8 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 | Validation          | Zod, at each boundary (for example data read from Drive) |
 | Scheduler           | `ts-fsrs` (FSRS-7)                                       |
 | CSV                 | PapaParse                                                |
+| Array and object    | es-toolkit                                               |
+| Dates               | date-fns, on the native `Date`                           |
 | Build               | Vite 8 (Rolldown bundler)                                |
 | PWA                 | vite-plugin-pwa (not added yet, see [PWA](#pwa))         |
 | Lint                | Oxlint, with type-aware rules through `oxlint-tsgolint`  |
@@ -303,6 +305,8 @@ progress through the Drive format between days. There are no unit tests of small
   rules and the type check run in `pnpm lint`. Warnings fail the lint. See `.oxlintrc.json` for
   the extra rules, for example `curly`, `strict-boolean-expressions`, no default exports, no
   import cycles, no `Array#reduce` and no `Array#forEach`.
+- Use es-toolkit and date-fns, not hand-written helpers, for each operation that they provide
+  (for example `uniqBy`, `sortBy`, `windowed`, `range`, `addDays`, `startOfDay`).
 - oxfmt formats all files with its defaults. CI fails if a file is not formatted.
 
 ## Deploy
