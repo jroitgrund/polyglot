@@ -75,23 +75,32 @@ async function syncDecks(): Promise<void> {
   void Promise.all(plan.download.map(startDownload));
 }
 
-/** Ends with a sync, which deletes the files if the user removed the deck during the download. */
+/**
+ * Ends with a sync, which deletes the files if the user removed the deck during the download. A
+ * download that stopped leaves no entry, so the sync plans the deck from the current state, also
+ * if the user added the deck again.
+ */
 async function startDownload(info: DeckInfo): Promise<void> {
   setDownload(info.id, { kind: "checking" });
-  setDownload(info.id, await downloadResult(info));
+  const result = await downloadResult(info);
+  if (result === "stopped") {
+    useDeckStore.setState((state) => ({ downloads: omit(state.downloads, [info.id]) }));
+  } else {
+    setDownload(info.id, result);
+  }
   scheduleSync();
 }
 
-async function downloadResult(info: DeckInfo): Promise<DeckDownload> {
+async function downloadResult(info: DeckInfo): Promise<DeckDownload | "stopped"> {
   try {
     const deck = await parseOrThrow(info);
-    await downloadDeck(info, deck, {
+    const result = await downloadDeck(info, deck, {
       onProgress: (fraction) => {
         setDownload(info.id, { kind: "downloading", fraction });
       },
       isWanted: () => isAdded(useAppStore.getState().decks, info.id),
     });
-    return { kind: "ready", deck };
+    return result === "stopped" ? result : { kind: "ready", deck };
   } catch (error) {
     return { kind: "failed", message: errorMessage(error) };
   }

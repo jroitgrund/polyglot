@@ -66,23 +66,25 @@ export async function downloadDeck(
   info: DeckInfo,
   deck: Deck,
   callbacks: DownloadCallbacks,
-): Promise<void> {
+): Promise<"downloaded" | "stopped"> {
   await navigator.storage.persist();
   const state = await deckDownloadState(info, deck);
   if (state.kind === "downloaded") {
-    return;
+    return "downloaded";
   }
   callbacks.onProgress(downloadedFraction(state, 0));
   const failures: Error[] = [];
+  let stopped = false;
   let fetched = 0;
   const fetchOne = limitAsync(async (file: string): Promise<void> => {
-    if (failures.length > 0) {
+    if (stopped || failures.length > 0) {
+      return;
+    }
+    if (!callbacks.isWanted()) {
+      stopped = true;
       return;
     }
     try {
-      if (!callbacks.isWanted()) {
-        throw new Error(`The download of ${info.name} stopped.`);
-      }
       await downloadFile(file);
     } catch (error) {
       failures.push(error instanceof Error ? error : new Error(String(error)));
@@ -95,9 +97,13 @@ export async function downloadDeck(
   }, PARALLEL_DOWNLOADS);
   await Promise.all(state.missing.map(fetchOne));
   const [failure] = failures;
+  if (stopped) {
+    return "stopped";
+  }
   if (failure !== undefined) {
     throw failure;
   }
+  return "downloaded";
 }
 
 /** A deck file never changes at its URL, so the cache keeps it forever. */
