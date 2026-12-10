@@ -1,7 +1,8 @@
 import { format } from "date-fns";
 import { DECKS } from "../core/catalog.ts";
 import type { Deck } from "../core/deck.ts";
-import type { Library } from "../core/library.ts";
+import type { DeckDownload } from "../core/deckSync.ts";
+import { addedDecks, isAdded, type Library } from "../core/library.ts";
 import {
   deckCounts,
   forecast,
@@ -11,47 +12,53 @@ import {
 } from "../core/overview.ts";
 import type { DeckProgress } from "../core/progress.ts";
 import { session } from "../core/session.ts";
-import type { AvailableDeck, Download, ForecastDay, MyDeck } from "../ui/types.ts";
-
-const IDLE: Download = { kind: "idle" };
+import type { AvailableDeck, ForecastDay, MyDeck, MyDeckStatus } from "../ui/types.ts";
 
 export interface DeckListView {
   readonly myDecks: readonly MyDeck[];
   readonly availableDecks: readonly AvailableDeck[];
 }
 
-/** A deck shows in "Your decks" once it is added and its cards are loaded. Else it shows "Add". */
+/** An added deck shows in "Your decks", with its download until the download is done. */
 export function deckListView(
   library: Library,
-  loaded: Readonly<Record<string, Deck>>,
-  downloads: Readonly<Record<string, Download>>,
+  downloads: Readonly<Record<string, DeckDownload>>,
   now: Date,
 ): DeckListView {
-  const myDecks = DECKS.flatMap((info): readonly MyDeck[] => {
-    const deck = loaded[info.id];
-    const progress = library[info.id];
-    return deck === undefined || progress === undefined
-      ? []
-      : [
-          {
-            id: info.id,
-            name: info.name,
-            languages: info.languages,
-            counts: deckCounts(deck, progress),
-            today: todayCounts(deck, progress, now),
-          },
-        ];
-  });
-  const mine = new Set(myDecks.map((deck) => deck.id));
-  const availableDecks = DECKS.filter((info) => !mine.has(info.id)).map((info): AvailableDeck => ({
+  const myDecks = addedDecks(library).map(({ info, progress }): MyDeck => ({
     id: info.id,
     name: info.name,
-    description: info.description,
     languages: info.languages,
-    cardCount: info.cardCount,
-    download: downloads[info.id] ?? IDLE,
+    status: myDeckStatus(downloads[info.id], progress, now),
   }));
+  const availableDecks = DECKS.filter((info) => !isAdded(library, info.id)).map(
+    (info): AvailableDeck => ({
+      id: info.id,
+      name: info.name,
+      description: info.description,
+      languages: info.languages,
+      cardCount: info.cardCount,
+    }),
+  );
   return { myDecks, availableDecks };
+}
+
+/** A download that did not start yet shows as a download at 0%. */
+function myDeckStatus(
+  download: DeckDownload | undefined,
+  progress: DeckProgress,
+  now: Date,
+): MyDeckStatus {
+  if (download === undefined || download.kind === "checking") {
+    return { kind: "downloading", fraction: 0 };
+  }
+  return download.kind === "ready"
+    ? {
+        kind: "ready",
+        counts: deckCounts(download.deck, progress),
+        today: todayCounts(download.deck, progress, now),
+      }
+    : download;
 }
 
 export interface DoneView {

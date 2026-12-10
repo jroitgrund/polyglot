@@ -8,7 +8,7 @@ import {
   deckFiles,
   downloadState,
   downloadedFraction,
-  isDeckFile,
+  pathDeckId,
 } from "../core/deckFiles.ts";
 import { defined, loadDeck } from "./simulation.ts";
 
@@ -34,8 +34,7 @@ describe.each(DECKS)("deck $name", ({ id, cardCount }) => {
   });
 
   test("owns its files and no file of another deck", () => {
-    expect(files.filter((file) => !isDeckFile(id, file))).toEqual([]);
-    expect(isDeckFile(id, `${id}-other/cards.csv`)).toBe(false);
+    expect(uniq(files.map((file) => pathDeckId(file)))).toEqual([id]);
   });
 
   test("needs its cards file and each audio file once", () => {

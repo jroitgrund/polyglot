@@ -5,12 +5,12 @@ export interface MyDeck {
   readonly id: string;
   readonly name: string;
   readonly languages: Languages;
-  readonly counts: DeckCounts;
-  readonly today: TodayCounts;
+  readonly status: MyDeckStatus;
 }
 
-export type Download =
-  | { readonly kind: "idle" }
+/** An added deck can start its review only when all its files are on the device. */
+export type MyDeckStatus =
+  | { readonly kind: "ready"; readonly counts: DeckCounts; readonly today: TodayCounts }
   | { readonly kind: "downloading"; readonly fraction: number }
   | { readonly kind: "failed"; readonly message: string };
 
@@ -20,7 +20,6 @@ export interface AvailableDeck {
   readonly description: string;
   readonly languages: Languages;
   readonly cardCount: number;
-  readonly download: Download;
 }
 
 /** The due cards of each of the next days, starting tomorrow. */

@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { useLoaderData, useNavigate } from "react-router";
 import { signOut } from "../auth/auth.ts";
-import { addDeck, removeDeck, useDeckStore } from "../decks/deckStore.ts";
+import { retryDeck, useDeckStore } from "../decks/deckSync.ts";
 import type { DeckListData } from "../loaders.ts";
-import { useAppStore } from "../store.ts";
+import { addDeck, removeDeck, useAppStore } from "../store.ts";
 import { type DeckListActions, DeckListScreen } from "../ui/DeckListScreen.tsx";
 import type { DeckListMode } from "../ui/types.ts";
 import { useNow } from "./useNow.ts";
@@ -15,14 +15,10 @@ const EDIT: DeckListMode = { kind: "edit" };
 export function DeckListPage() {
   const { email } = useLoaderData<DeckListData>();
   const library = useAppStore((data) => data.decks);
-  const loaded = useDeckStore((state) => state.loaded);
   const downloads = useDeckStore((state) => state.downloads);
   const now = useNow();
   const [mode, setMode] = useState(BROWSE);
-  const view = useMemo(
-    () => deckListView(library, loaded, downloads, now),
-    [library, loaded, downloads, now],
-  );
+  const view = useMemo(() => deckListView(library, downloads, now), [library, downloads, now]);
   const actions = useDeckListActions(view.myDecks.length, setMode);
   return (
     <DeckListScreen
@@ -45,9 +41,7 @@ function useDeckListActions(
       onStart: (deckId: string) => {
         void navigate(`/review/${deckId}`);
       },
-      onAdd: (deckId: string) => {
-        void addDeck(deckId);
-      },
+      onAdd: addDeck,
       onEdit: () => {
         setMode(EDIT);
       },
@@ -61,9 +55,10 @@ function useDeckListActions(
         setMode(EDIT);
       },
       onRemove: (deckId: string) => {
-        void removeDeck(deckId);
+        removeDeck(deckId);
         setMode(deckCount > 1 ? EDIT : BROWSE);
       },
+      onRetry: retryDeck,
       onSignOut: () => {
         void signOut();
       },

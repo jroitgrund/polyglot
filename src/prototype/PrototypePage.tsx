@@ -155,6 +155,7 @@ function useDeckListActions(go: (query: string) => void): DeckListActions {
       onRemove: () => {
         go("s=decks-edit");
       },
+      onRetry: noop,
       onSignOut: () => {
         go("s=sign-in");
       },

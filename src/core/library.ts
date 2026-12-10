@@ -1,4 +1,6 @@
 import { omit } from "es-toolkit";
+import { DECKS } from "./catalog.ts";
+import type { DeckInfo } from "./deck.ts";
 import { type DeckProgress, EMPTY_DECK_PROGRESS } from "./progress.ts";
 
 /**
@@ -9,6 +11,19 @@ export type Library = Readonly<Record<string, DeckProgress>>;
 
 export function isAdded(library: Library, deckId: string): boolean {
   return library[deckId] !== undefined;
+}
+
+export interface AddedDeck {
+  readonly info: DeckInfo;
+  readonly progress: DeckProgress;
+}
+
+/** The added decks of the catalog, in the order of the catalog. */
+export function addedDecks(library: Library): readonly AddedDeck[] {
+  return DECKS.flatMap((info) => {
+    const progress = library[info.id];
+    return progress === undefined ? [] : [{ info, progress }];
+  });
 }
 
 /** Keeps the progress of a deck that is already added, so a second add changes nothing. */

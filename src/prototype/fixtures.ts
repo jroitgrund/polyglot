@@ -9,19 +9,40 @@ export const darijaDeck: MyDeck = {
   id: "darija-travel",
   name: "Darija for travel",
   languages: darija,
-  counts: { new: 412, learning: 38, known: 96 },
-  today: { due: 17, new: 20 },
+  status: {
+    kind: "ready",
+    counts: { new: 412, learning: 38, known: 96 },
+    today: { due: 17, new: 20 },
+  },
 };
 
 export const levantine: MyDeck = {
   id: "levantine-basics",
   name: "Levantine basics",
   languages: { native: "English", foreign: "Levantine Arabic" },
-  counts: { new: 160, learning: 4, known: 211 },
-  today: { due: 0, new: 0 },
+  status: {
+    kind: "ready",
+    counts: { new: 160, learning: 4, known: 211 },
+    today: { due: 0, new: 0 },
+  },
 };
 
-export const myDecks: readonly MyDeck[] = [darijaDeck, levantine];
+export const myDecks: readonly MyDeck[] = [
+  darijaDeck,
+  levantine,
+  {
+    id: "portuguese-br",
+    name: "Brazilian Portuguese 1",
+    languages: { native: "English", foreign: "Portuguese" },
+    status: { kind: "downloading", fraction: 0.42 },
+  },
+  {
+    id: "greek-sounds",
+    name: "Greek sounds",
+    languages: { native: "English", foreign: "Greek" },
+    status: { kind: "failed", message: "The network is offline." },
+  },
+];
 
 export const availableDecks: readonly AvailableDeck[] = [
   {
@@ -30,23 +51,6 @@ export const availableDecks: readonly AvailableDeck[] = [
     description: "Cafés, markets, taxis and hotels.",
     languages: { native: "English", foreign: "Turkish" },
     cardCount: 480,
-    download: { kind: "idle" },
-  },
-  {
-    id: "portuguese-br",
-    name: "Brazilian Portuguese 1",
-    description: "The 600 most common words, with example sentences.",
-    languages: { native: "English", foreign: "Portuguese" },
-    cardCount: 1200,
-    download: { kind: "downloading", fraction: 0.42 },
-  },
-  {
-    id: "greek-sounds",
-    name: "Greek sounds",
-    description: "The alphabet and its sounds, with minimal recordings.",
-    languages: { native: "English", foreign: "Greek" },
-    cardCount: 96,
-    download: { kind: "failed", message: "The network is offline." },
   },
 ];
 

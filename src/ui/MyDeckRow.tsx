@@ -1,8 +1,8 @@
-import { useCallback } from "react";
+import { type CSSProperties, useCallback, useMemo } from "react";
 import "./DeckRows.css";
-import { CheckIcon, ChevronRightIcon, MinusIcon } from "./icons.tsx";
+import { CheckIcon, ChevronRightIcon, MinusIcon, RetryIcon } from "./icons.tsx";
 import { RegisterBar } from "./RegisterBar.tsx";
-import type { MyDeck } from "./types.ts";
+import type { MyDeck, MyDeckStatus } from "./types.ts";
 
 export type MyDeckRowMode = "browse" | "edit" | "confirmRemove";
 
@@ -11,6 +11,7 @@ export interface MyDeckRowActions {
   readonly onAskRemove: (deckId: string) => void;
   readonly onCancelRemove: () => void;
   readonly onRemove: (deckId: string) => void;
+  readonly onRetry: (deckId: string) => void;
 }
 
 export function MyDeckRow({
@@ -18,9 +19,6 @@ export function MyDeckRow({
   mode,
   actions,
 }: Readonly<{ deck: MyDeck; mode: MyDeckRowMode; actions: MyDeckRowActions }>) {
-  const start = useCallback(() => {
-    actions.onStart(deck.id);
-  }, [actions, deck.id]);
   const askRemove = useCallback(() => {
     actions.onAskRemove(deck.id);
   }, [actions, deck.id]);
@@ -46,14 +44,44 @@ export function MyDeckRow({
       </div>
     );
   }
+  return <BrowseRow deck={deck} actions={actions} />;
+}
+
+function BrowseRow({ deck, actions }: Readonly<{ deck: MyDeck; actions: MyDeckRowActions }>) {
+  const start = useCallback(() => {
+    actions.onStart(deck.id);
+  }, [actions, deck.id]);
+  const retry = useCallback(() => {
+    actions.onRetry(deck.id);
+  }, [actions, deck.id]);
+  if (deck.status.kind === "ready") {
+    return (
+      <button type="button" className="deck-row" onClick={start}>
+        <DeckSummary deck={deck} />
+        <div className="deck-row-side">
+          <TodayBadge left={deck.status.today.due + deck.status.today.new} />
+          <ChevronRightIcon size={18} />
+        </div>
+      </button>
+    );
+  }
   return (
-    <button type="button" className="deck-row" onClick={start}>
+    <div className="deck-row">
       <DeckSummary deck={deck} />
-      <div className="deck-row-side">
-        <TodayBadge left={deck.today.due + deck.today.new} />
-        <ChevronRightIcon size={18} />
-      </div>
-    </button>
+      {deck.status.kind === "downloading" ? (
+        <DownloadProgress fraction={deck.status.fraction} />
+      ) : (
+        <button
+          type="button"
+          className="deck-row-add deck-row-failed"
+          aria-label={`Retry the download of ${deck.name}: ${deck.status.message}`}
+          onClick={retry}
+        >
+          <RetryIcon size={18} />
+          Retry
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -64,10 +92,31 @@ function DeckSummary({ deck }: Readonly<{ deck: MyDeck }>) {
       <p className="deck-row-meta">
         {deck.languages.foreign} · from {deck.languages.native}
       </p>
-      <div className="deck-row-bar">
-        <RegisterBar counts={deck.counts} />
-      </div>
+      <StatusBar status={deck.status} />
     </div>
+  );
+}
+
+function StatusBar({ status }: Readonly<{ status: MyDeckStatus }>) {
+  return status.kind === "ready" ? (
+    <div className="deck-row-bar">
+      <RegisterBar counts={status.counts} />
+    </div>
+  ) : undefined;
+}
+
+function DownloadProgress({ fraction }: Readonly<{ fraction: number }>) {
+  const width = useMemo(
+    (): CSSProperties => ({ width: `${String(Math.round(fraction * 100))}%` }),
+    [fraction],
+  );
+  return (
+    <output className="deck-row-download">
+      Downloading
+      <span className="deck-row-download-bar">
+        <span style={width} />
+      </span>
+    </output>
   );
 }
 

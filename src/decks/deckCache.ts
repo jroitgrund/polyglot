@@ -8,8 +8,8 @@ import {
   deckFileUrl,
   deckFiles,
   downloadState,
-  isDeckFile,
   downloadedFraction,
+  pathDeckId,
 } from "../core/deckFiles.ts";
 
 const CACHE_NAME = "polyglot-decks";
@@ -32,32 +32,67 @@ export async function deckDownloadState(info: DeckInfo, deck: Deck): Promise<Dow
   return downloadState(deckFiles(info.id, deck), new Set(cachedPaths));
 }
 
-export async function deleteDeckFiles(info: DeckInfo): Promise<void> {
+/** The decks that have at least one file in the cache. */
+export async function cachedDeckIds(): Promise<ReadonlySet<string>> {
   const cache = await caches.open(CACHE_NAME);
-  const files = (await cache.keys()).filter((request) => isDeckFile(info.id, pathOf(request.url)));
-  await Promise.all(files.map((request) => cache.delete(request)));
+  return new Set((await cache.keys()).map((request) => pathDeckId(pathOf(request.url))));
 }
 
-/** Fetches the files of the deck that the cache does not have, so the deck works offline. */
+export async function deleteDeckFiles(deckIds: ReadonlySet<string>): Promise<void> {
+  const cache = await caches.open(CACHE_NAME);
+  const files = (await cache.keys()).filter((request) =>
+    deckIds.has(pathDeckId(pathOf(request.url))),
+  );
+  await Promise.all(files.map(async (request) => cache.delete(request)));
+}
+
+export interface DownloadCallbacks {
+  readonly onProgress: (fraction: number) => void;
+  /** The download stops when this returns false, for example after the user removed the deck. */
+  readonly isWanted: () => boolean;
+}
+
+/**
+ * Fetches the files of the deck that the cache does not have, so the deck works offline. After
+ * the first failure, it fetches no other file and reports no progress. It returns only when no
+ * fetch runs, so no file reaches the cache after it returns.
+ */
 export async function downloadDeck(
   info: DeckInfo,
   deck: Deck,
-  onProgress: (fraction: number) => void,
+  callbacks: DownloadCallbacks,
 ): Promise<void> {
   await navigator.storage.persist();
   const state = await deckDownloadState(info, deck);
   if (state.kind === "downloaded") {
     return;
   }
-  const fetchLimited = limitAsync(fetchDeckFile, PARALLEL_DOWNLOADS);
+  callbacks.onProgress(downloadedFraction(state, 0));
+  let failed = false;
   let fetched = 0;
-  await Promise.all(
-    state.missing.map(async (file) => {
-      await fetchLimited(file);
-      fetched += 1;
-      onProgress(downloadedFraction(state, fetched));
-    }),
-  );
+  const fetchOne = limitAsync(async (file: string): Promise<void> => {
+    if (failed) {
+      return;
+    }
+    try {
+      if (!callbacks.isWanted()) {
+        throw new Error(`The download of ${info.name} stopped.`);
+      }
+      await fetchDeckFile(file);
+    } catch (error) {
+      failed = true;
+      throw error;
+    }
+    fetched += 1;
+    if (!failed) {
+      callbacks.onProgress(downloadedFraction(state, fetched));
+    }
+  }, PARALLEL_DOWNLOADS);
+  const results = await Promise.allSettled(state.missing.map(fetchOne));
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure !== undefined) {
+    throw failure.reason;
+  }
 }
 
 /** A deck file never changes at its URL, so the cache serves it forever once it has it. */

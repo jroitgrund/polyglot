@@ -100,10 +100,11 @@ is hardcoded in the app: `376693674625-7bk9s8b55hk5rl47sku769ecg78vdaja.apps.goo
   3. The first time, it hydrates the Zustand store through the sync storage (see below). When the
      storage reads Drive, it parses `polyglot-data` with a Zod schema. If the file does not exist,
      or does not parse, it writes a new file with the default data.
-  4. It parses the cards of each added deck (see [Added decks](#added-decks)).
+  4. It starts the deck sync (see [Added decks](#added-decks)), and waits until the sync knows,
+     for each added deck, the files that the cache lacks.
 - `/review/:deckId`, the review of one deck, or "Done for today" when no card is left today. Its
-  loader does steps 2 and 3, and loads the deck and the FSRS model. If the user did not add the
-  deck, it redirects to `/`.
+  loader does steps 2 and 3, waits until the cache holds all the files of the deck, and loads the
+  FSRS model. If the user did not add the deck, or its download fails, it redirects to `/`.
 - `/sign-in`, the "Sign in with Google" button, and the error of the last sign-in. If a user is
   signed in, the loader redirects to `/`.
 
@@ -166,8 +167,8 @@ Prebuilt decks are not user state.
   `src/decks/deckCache.ts`. The service worker does not touch them:
   - Each file comes from the cache first. The network is used only at the first fetch, and the
     cache then keeps the file forever.
-  - "Download" fetches every file of the deck that the cache does not have, so the deck works
-    offline.
+  - The download of a deck fetches every file of the deck that the cache does not have, so the
+    deck works offline.
 - The app calls `navigator.storage.persist()`, so the browser does not delete the cache when disk
   space is low.
 - Safari asks for audio with `Range` requests, and a cached full response does not answer them. So
@@ -177,15 +178,24 @@ Prebuilt decks are not user state.
 
 ### Added decks
 
-- A deck is added exactly when the user data holds its review state.
-- "Add" downloads every file of the deck, and adds the deck only after the download succeeds, so
-  an added deck always works offline.
-- Drive syncs the added decks, so on another device the cache can lack the files of an added deck.
-  When the app loads an added deck, it downloads the missing files in the background.
-- A deck that does not load (for example offline, before its first download on this device) shows
-  in "Add a deck" again.
-- `src/decks/deckStore.ts` holds the parsed decks and the downloads in a Zustand store that is not
-  saved anywhere.
+- A deck is added exactly when the user data holds its review state. The user data is the source
+  of truth: "Add" and "Remove" change only the user data.
+- The deck sync (`src/decks/deckSync.ts`) makes the cache converge to the added decks. It runs at
+  start, at each change of the added decks (on this device or from Drive), at "Retry", and when
+  the browser goes back online:
+  1. It reads the decks that have files in the cache.
+  2. It deletes the files of each deck that is not added, unless the download of the deck runs.
+  3. It starts the download of each added deck that has no download.
+- The pure plan of these steps is `planDeckSync` in `src/core/deckSync.ts`.
+- One sync runs at a time, and each download ends with a sync. So a deletion never runs at the
+  same time as a download of the same deck, and the files of a deck that the user removed during
+  its download are deleted when the download ends.
+- After the first failed file, a download fetches no other file, and ends as failed with "Retry".
+  It also stops when the user removes the deck.
+- An added deck shows in "Your decks" with its download progress, or with "Retry" after a failed
+  download. The user can start its review only when all its files are in the cache.
+- `useDeckStore` in `src/decks/deckSync.ts` holds the download of each added deck, and its parsed
+  cards when the download is done. It is a Zustand store that is not saved anywhere.
 
 ### Format
 
@@ -317,13 +327,13 @@ There is no page that shows a deck without its review, so the app has no deck pa
 
 1. Sign-in: the "Sign in with Google" button, and the error of the last sign-in.
 2. Deck list, after sign-in:
-   - "Your decks": each deck with its known, learning and new cards, and the cards left today. A
-     tap on a deck starts its review.
+   - "Your decks": each added deck with its known, learning and new cards, and the cards left
+     today. A tap on a deck starts its review. While the files of the deck download, the deck
+     shows the progress, or "Retry" after a failed download.
    - "Edit" shows a "Remove" button on each deck. The removal asks for a confirmation in the row.
      It deletes the review progress of the deck, so a deck that the user adds again starts from
-     zero. It also deletes the cards and the audio of the deck from the browser cache.
-   - "Add a deck": only the decks that the user did not add, each with "Add", the download
-     progress, or "Retry" after a failed download.
+     zero. The deck sync then deletes the cards and the audio of the deck from the browser cache.
+   - "Add a deck": only the decks that the user did not add, each with "Add".
    - The email of the user and "Sign out".
 3. Review: one card at a time, then "Forgot" or "Remembered". The close button goes back to the
    deck list.
@@ -349,6 +359,7 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 | `catalog.ts`   | The list of decks, with their metadata and card count.                          |
 | `deckFiles.ts` | The files of a deck, and the files that the cache does not have.                |
 | `library.ts`   | The added decks: add, remove, update the review state of one deck.              |
+| `deckSync.ts`  | The download of an added deck, and the steps that bring the cache to the decks. |
 | `overview.ts`  | The card counts of a deck, the cards left today, the forecast, the day result.  |
 
 - Each core function is pure: data in, data out. The core reads no clock, no randomness, no

@@ -23,9 +23,10 @@ export function deckFileUrl(path: string): string {
   return new URL(path, DECKS_URL).href;
 }
 
-/** Whether a path, relative to the root of the deck bucket, is a file of the deck. */
-export function isDeckFile(deckId: string, path: string): boolean {
-  return path.startsWith(deckFilePath(deckId, ""));
+/** The deck of a path relative to the root of the deck bucket: its first folder. */
+export function pathDeckId(path: string): string {
+  const [deckId = ""] = path.split("/", 1);
+  return deckId;
 }
 
 /** The paths of all the files that a deck needs offline: its cards file and its audio. */
