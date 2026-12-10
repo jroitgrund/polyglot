@@ -74,12 +74,15 @@ Google lets the user refuse a scope on the consent screen. If the granted scopes
 
 `authorizedFetch` in `src/auth/auth.ts` sends every Drive request:
 
-1. It sends the request with the stored access token, and assumes that the token is valid.
-2. If Drive answers 401, it renews the access token with the refresh token (`signinSilent` of
+1. If no tokens are stored, another tab signed out. It calls `removeUser`, which fires
+   `userUnloaded` in this tab too, so the app goes to `/sign-in`. A tab finds out about a sign-out
+   in another tab only at its next Drive request.
+2. It sends the request with the stored access token, and assumes that the token is valid.
+3. If Drive answers 401, it renews the access token with the refresh token (`signinSilent` of
    oidc-client-ts), and sends the request again.
-3. If Google refuses the refresh token, it deletes the stored tokens (`removeUser`). oidc-client-ts
+4. If Google refuses the refresh token, it deletes the stored tokens (`removeUser`). oidc-client-ts
    then fires its `userUnloaded` event, and the app goes to `/sign-in`.
-4. If the network fails, it keeps the tokens, so the app works offline.
+5. If the network fails, it keeps the tokens, so the app works offline.
 
 The OAuth client accepts the redirect URIs `http://localhost:5173/` and
 `https://polyglot.jroitgrund.workers.dev/`. Google matches redirect URIs exactly, so each must end

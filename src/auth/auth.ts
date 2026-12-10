@@ -59,6 +59,9 @@ export function onSignOut(listener: () => void): void {
 export async function authorizedFetch(url: string, request: AuthorizedRequest): Promise<Response> {
   const user = await userManager.getUser();
   if (user === null) {
+    // Another tab signed out. Only the tab that signed out hears `userUnloaded`, so this tab fires
+    // it too, and goes to `/sign-in`.
+    await userManager.removeUser();
     throw new Error("No signed-in user");
   }
   const response = await fetchWithToken(url, request, user.access_token);
