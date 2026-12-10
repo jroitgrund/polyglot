@@ -21,22 +21,23 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 
 ## Stack
 
-| Concern             | Choice                                                  |
-| ------------------- | ------------------------------------------------------- |
-| Runtime for tooling | Node 26 (current LTS), pinned in `.node-version` (fnm)  |
-| Package manager     | pnpm, pinned with `packageManager` in `package.json`    |
-| Language            | TypeScript, strict                                      |
-| UI                  | React                                                   |
-| State               | Zustand                                                 |
-| Build               | Vite 8 (Rolldown bundler)                               |
-| PWA                 | vite-plugin-pwa (not added yet, see [PWA](#pwa))        |
-| Lint                | Oxlint, with type-aware rules through `oxlint-tsgolint` |
-| Format              | oxfmt                                                   |
-| Tests               | Vitest                                                  |
-| Auth                | `@azure/msal-browser`, browser-only OIDC, Google only   |
-| Storage             | Google Drive `appDataFolder`                            |
-| Hosting             | Cloudflare Workers static assets (no Worker code)       |
-| CI/CD               | GitHub Actions                                          |
+| Concern             | Choice                                                   |
+| ------------------- | -------------------------------------------------------- |
+| Runtime for tooling | Node 26 (current LTS), pinned in `.node-version` (fnm)   |
+| Package manager     | pnpm, pinned with `packageManager` in `package.json`     |
+| Language            | TypeScript, strict                                       |
+| UI                  | React                                                    |
+| State               | Zustand                                                  |
+| Validation          | Zod, at each boundary (for example data read from Drive) |
+| Build               | Vite 8 (Rolldown bundler)                                |
+| PWA                 | vite-plugin-pwa (not added yet, see [PWA](#pwa))         |
+| Lint                | Oxlint, with type-aware rules through `oxlint-tsgolint`  |
+| Format              | oxfmt                                                    |
+| Tests               | Vitest                                                   |
+| Auth                | `@azure/msal-browser`, browser-only OIDC, Google only    |
+| Storage             | Google Drive `appDataFolder`                             |
+| Hosting             | Cloudflare Workers static assets (no Worker code)        |
+| CI/CD               | GitHub Actions                                           |
 
 ## Auth
 
@@ -47,6 +48,9 @@ The app signs users in with `@azure/msal-browser`, configured as a generic OIDC 
 - scopes: `openid`, `email`, `profile`, `https://www.googleapis.com/auth/drive.appdata`
 
 Google is the only identity provider.
+
+The whole app is behind sign-in. A signed-out user sees only a sign-in page with a "Sign in with
+Google" button. No other page renders until the user is signed in.
 
 The flow is authorization code with PKCE, in the browser. Google's token endpoint can require
 `client_secret` for a "Web application" OAuth client, even with PKCE. If it does, the app sends the
@@ -65,6 +69,16 @@ else in the user's Drive.
 A small storage module reads all state from `appDataFolder` and saves all state to it. This module
 is the only code that calls the Drive API. The Zustand store loads from it and saves through it.
 
+All app data is one JSON file in `appDataFolder`. Its name is the constant `polyglot-data`.
+
+When the app loads, after sign-in:
+
+1. The app reads `polyglot-data` and parses it with a Zod schema.
+2. If the file does not exist, or does not parse, the app writes a new file with the default data.
+3. The app puts the data into the Zustand store.
+
+For now the data holds only a schema version: `{ version: 1 }`.
+
 Prebuilt decks are static assets of the app. They are not user state.
 
 ## PWA
@@ -74,6 +88,16 @@ The service worker must not interfere with development:
 - The dev server registers no service worker (`devOptions.enabled: false`).
 - In production, a new build activates at once (`registerType: "autoUpdate"`), so a reload always
   serves the latest deploy.
+
+## Visual identity
+
+The favicon (`public/favicon.svg`) is a Rosetta stone slab with three rows of glyphs. Its colors
+are the start of the palette:
+
+- slab: dusty blue `oklch(0.55 0.06 250)`, rim `oklch(0.66 0.06 250)`
+- glyphs: butter `oklch(0.93 0.06 90)`
+
+The palette is muted and pastel. There is no PRODUCT.md or DESIGN.md yet.
 
 ## Strictness and style
 
@@ -118,3 +142,14 @@ The service worker must not interfere with development:
   `GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519_github_personal -o IdentitiesOnly=yes" git ...`.
 - Make small commits, with conventional commit messages and no scope.
 - `TODO.md` lists the work that is planned but not done.
+- `UP-TO-YOU.md` (local only, git ignores it) lists the actions that only the user can do.
+
+## Local development
+
+- Node comes from fnm. In a non-interactive shell `fnm use` fails, so put Node 26 on the path:
+  `export PATH="$HOME/.local/share/fnm/node-versions/v26.15.0/installation/bin:$PATH"`.
+- Scripts: `pnpm dev`, `pnpm build`, `pnpm lint` (includes the type check), `pnpm fmt`,
+  `pnpm fmt:check`, `pnpm test`. CI runs the same scripts.
+- Check each visible change in a browser with
+  `npx agent-browser --args "--no-sandbox,--disable-gpu" <cmd>`.
+- The dev server runs on `http://localhost:5173`. The Google OAuth client accepts this origin.
