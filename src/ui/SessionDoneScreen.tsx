@@ -1,3 +1,4 @@
+import type { SessionResult } from "../core/overview.ts";
 import "./screens.css";
 import { ActionBar, Button, CloseButton, TopBar } from "./controls.tsx";
 import { Forecast } from "./Forecast.tsx";
@@ -5,18 +6,12 @@ import { Content, Screen, Section, Title } from "./screens.tsx";
 import { Band, BandNumber, Slab } from "./Slab.tsx";
 import type { ForecastDay } from "./types.ts";
 
-export interface SessionResult {
-  readonly answered: number;
-  /** The cards that got a "Forgot" before a "Remembered". */
-  readonly forgotten: number;
-}
-
 export function SessionDoneScreen({
   deckName,
   result,
   forecast,
-  newLeft,
-  aheadLeft,
+  moreNew,
+  moreAhead,
   onClose,
   onMoreNew,
   onReviewAhead,
@@ -24,10 +19,10 @@ export function SessionDoneScreen({
   deckName: string;
   result: SessionResult;
   forecast: readonly ForecastDay[];
-  /** The new cards that the deck has not shown yet. */
-  newLeft: number;
-  /** The cards that are not due yet and not answered today. */
-  aheadLeft: number;
+  /** The cards that "More new cards" adds. */
+  moreNew: number;
+  /** The cards that "Review ahead" adds. */
+  moreAhead: number;
   onClose: () => void;
   onMoreNew: () => void;
   onReviewAhead: () => void;
@@ -44,8 +39,8 @@ export function SessionDoneScreen({
           <Forecast days={forecast} />
         </Section>
         <KeepGoing
-          newLeft={newLeft}
-          aheadLeft={aheadLeft}
+          moreNew={moreNew}
+          moreAhead={moreAhead}
           onMoreNew={onMoreNew}
           onReviewAhead={onReviewAhead}
         />
@@ -73,26 +68,24 @@ function ResultSlab({ result }: Readonly<{ result: SessionResult }>) {
 }
 
 function KeepGoing({
-  newLeft,
-  aheadLeft,
+  moreNew,
+  moreAhead,
   onMoreNew,
   onReviewAhead,
 }: Readonly<{
-  newLeft: number;
-  aheadLeft: number;
+  moreNew: number;
+  moreAhead: number;
   onMoreNew: () => void;
   onReviewAhead: () => void;
 }>) {
   return (
     <Section title="Keep going">
       <div className="scr-options">
-        <Button variant="secondary" disabled={newLeft === 0} onClick={onMoreNew}>
-          {newLeft === 0 ? "No new cards left" : `${String(Math.min(10, newLeft))} more new cards`}
+        <Button variant="secondary" disabled={moreNew === 0} onClick={onMoreNew}>
+          {moreNew === 0 ? "No new cards left" : `${String(moreNew)} more new cards`}
         </Button>
-        <Button variant="secondary" disabled={aheadLeft === 0} onClick={onReviewAhead}>
-          {aheadLeft === 0
-            ? "No cards to review ahead"
-            : `Review ${String(Math.min(10, aheadLeft))} cards ahead`}
+        <Button variant="secondary" disabled={moreAhead === 0} onClick={onReviewAhead}>
+          {moreAhead === 0 ? "No cards to review ahead" : `Review ${String(moreAhead)} cards ahead`}
         </Button>
       </div>
     </Section>

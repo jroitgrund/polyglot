@@ -47,6 +47,7 @@
 }
 
 .slab-note {
+  white-space: pre-line;
   font-family: var(--font-text);
   font-size: 16px;
   font-style: italic;

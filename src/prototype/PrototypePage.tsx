@@ -90,8 +90,8 @@ const RENDER: Readonly<Record<Screen, (nav: Nav) => ReactNode>> = {
       deckName={darijaDeck.name}
       result={sessionResult}
       forecast={forecast}
-      newLeft={412}
-      aheadLeft={0}
+      moreNew={10}
+      moreAhead={0}
       onClose={nav.toDecks}
       onMoreNew={nav.toReview}
       onReviewAhead={nav.toReview}

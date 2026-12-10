@@ -7,6 +7,7 @@ import {
   deckFilePath,
   deckFiles,
   downloadState,
+  isDeckFile,
   downloadedFraction,
 } from "../core/deckFiles.ts";
 
@@ -27,8 +28,14 @@ export async function loadAudio(info: DeckInfo, name: string): Promise<Blob> {
 
 export async function deckDownloadState(info: DeckInfo, deck: Deck): Promise<DownloadState> {
   const cache = await caches.open(CACHE_NAME);
-  const cachedPaths = (await cache.keys()).map((request) => new URL(request.url).pathname.slice(1));
+  const cachedPaths = (await cache.keys()).map((request) => pathOf(request.url));
   return downloadState(deckFiles(info.id, deck), new Set(cachedPaths));
+}
+
+export async function deleteDeckFiles(info: DeckInfo): Promise<void> {
+  const cache = await caches.open(CACHE_NAME);
+  const files = (await cache.keys()).filter((request) => isDeckFile(info.id, pathOf(request.url)));
+  await Promise.all(files.map((request) => cache.delete(request)));
 }
 
 /** Fetches the files of the deck that the cache does not have, so the deck works offline. */
@@ -67,4 +74,9 @@ async function fetchDeckFile(path: string): Promise<Response> {
   }
   await cache.put(url, response.clone());
   return response;
+}
+
+/** The path of a cached deck file, relative to the root of the deck bucket. */
+function pathOf(url: string): string {
+  return new URL(url).pathname.slice(1);
 }

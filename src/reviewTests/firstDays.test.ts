@@ -19,8 +19,9 @@ describe("first day", () => {
     expect(answers).toHaveLength(20);
     expect(session(deck, progress, at(1, 22))).toEqual({
       queue: [],
-      canAddNewCards: true,
-      canReviewAhead: false,
+      done: 20,
+      moreNew: 10,
+      moreAhead: 0,
     });
   });
 

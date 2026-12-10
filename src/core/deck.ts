@@ -36,11 +36,18 @@ export interface Deck {
   readonly cardsById: Readonly<Record<CardId, Card>>;
 }
 
+export interface Languages {
+  readonly native: string;
+  readonly foreign: string;
+}
+
 export interface DeckInfo {
   readonly id: string;
   readonly name: string;
-  /** The name of the foreign language, for the card instructions. */
-  readonly language: string;
+  readonly description: string;
+  readonly languages: Languages;
+  /** The cards of `cards.csv`, so the app can show it before the download. */
+  readonly cardCount: number;
 }
 
 export type DeckParseResult =

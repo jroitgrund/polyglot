@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { afterEach, expect, test } from "vitest";
-import { ErrorPage, HomePage, SignInPage } from "./pages.tsx";
+import { DeckListPage } from "./DeckListPage.tsx";
+import { ErrorPage, SignInPage } from "./pages.tsx";
 
 afterEach(cleanup);
 
@@ -18,19 +19,21 @@ test("shows why the last sign-in failed", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe("Sign-in failed: access_denied");
 });
 
-test("shows the signed-in user", async () => {
+test("shows the signed-in user, and the decks to add before the first deck", async () => {
   const Stub = createRoutesStub([
-    { path: "/", Component: HomePage, loader: () => ({ email: "ada@example.com" }) },
+    { path: "/", Component: DeckListPage, loader: () => ({ email: "ada@example.com" }) },
   ]);
   render(<Stub initialEntries={["/"]} />);
-  expect(await screen.findByText("Signed in as ada@example.com.")).toBeDefined();
+  expect(await screen.findByText("ada@example.com")).toBeDefined();
+  expect(screen.getByText("No decks yet. Add a deck below to start learning.")).toBeDefined();
+  expect(screen.getByRole("button", { name: "Add Darija for travel" })).toBeDefined();
 });
 
 test("shows why the app could not start", async () => {
   const Stub = createRoutesStub([
     {
       path: "/",
-      Component: HomePage,
+      Component: DeckListPage,
       ErrorBoundary: ErrorPage,
       loader: () => {
         throw new Error("Drive API returned 403");

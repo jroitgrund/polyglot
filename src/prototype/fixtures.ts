@@ -1,6 +1,7 @@
 import type { CardFace } from "../core/face.ts";
-import type { SessionResult } from "../ui/SessionDoneScreen.tsx";
-import type { AvailableDeck, ForecastDay, Languages, MyDeck } from "../ui/types.ts";
+import type { Languages } from "../core/deck.ts";
+import type { SessionResult } from "../core/overview.ts";
+import type { AvailableDeck, ForecastDay, MyDeck } from "../ui/types.ts";
 
 const darija: Languages = { native: "English", foreign: "Darija" };
 

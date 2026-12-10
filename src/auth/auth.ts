@@ -40,6 +40,11 @@ export async function signIn(): Promise<void> {
   await userManager.signinRedirect();
 }
 
+/** Deletes the stored tokens. oidc-client-ts then fires `userUnloaded`, which `onSignOut` hears. */
+export async function signOut(): Promise<void> {
+  await userManager.removeUser();
+}
+
 export async function currentSession(): Promise<Session | undefined> {
   const user = await userManager.getUser();
   return user === null

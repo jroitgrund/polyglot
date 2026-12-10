@@ -4,7 +4,7 @@ import "./screens.css";
 import { ActionBar, Button, CloseButton, TopBar } from "./controls.tsx";
 import { Content, Screen } from "./screens.tsx";
 import { Band, BandText, PlayButton, Slab } from "./Slab.tsx";
-import type { Languages } from "./types.ts";
+import type { Languages } from "../core/deck.ts";
 
 type BandKind = "native" | "foreign" | "audio";
 

@@ -1,7 +1,7 @@
 import { compact, uniq } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import { DECKS } from "../core/catalog.ts";
-import { deckFiles, downloadState, downloadedFraction } from "../core/deckFiles.ts";
+import { deckFiles, downloadState, downloadedFraction, isDeckFile } from "../core/deckFiles.ts";
 import { defined, loadDeck } from "./simulation.ts";
 
 const csvByPath = import.meta.glob<string>("../../decks/*/cards.csv", {
@@ -18,9 +18,18 @@ function deckCsv(id: string): string {
   return csv;
 }
 
-describe.each(DECKS)("deck $name", ({ id }) => {
+describe.each(DECKS)("deck $name", ({ id, cardCount }) => {
   const deck = loadDeck(deckCsv(id));
   const files = deckFiles(id, deck);
+
+  test("has the card count of the catalog", () => {
+    expect(deck.cards).toHaveLength(cardCount);
+  });
+
+  test("owns its files and no file of another deck", () => {
+    expect(files.filter((file) => !isDeckFile(id, file))).toEqual([]);
+    expect(isDeckFile(id, `${id}-other/cards.csv`)).toBe(false);
+  });
 
   test("needs its cards file and each audio file once", () => {
     const audio = uniq(compact(deck.cards.map((card) => card.row.audio)));

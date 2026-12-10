@@ -18,6 +18,8 @@ const todaySchema = z
     extraNew: z.int().nonnegative(),
     /** The cards that "Review ahead" added, in the order of the session. */
     ahead: z.array(cardIdSchema).readonly(),
+    /** The cards that got a "Forgot" today. */
+    forgotten: z.array(cardIdSchema).readonly().default([]),
   })
   .readonly();
 

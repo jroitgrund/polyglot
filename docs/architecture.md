@@ -92,7 +92,7 @@ is hardcoded in the app: `376693674625-7bk9s8b55hk5rl47sku769ecg78vdaja.apps.goo
 
 `src/routes.ts` lists the routes. Their loaders (`src/loaders.ts`) run before a route renders:
 
-- `/`, the app. Google redirects back to `/` after sign-in.
+- `/`, the deck list. Google redirects back to `/` after sign-in.
   1. If the URL is the redirect back from Google, the loader redeems the code. On success it
      redirects to `/`. On failure it redirects to `/sign-in?error=<message>`.
   2. It reads the stored user, with no network request. If there is no user, it redirects to
@@ -100,10 +100,17 @@ is hardcoded in the app: `376693674625-7bk9s8b55hk5rl47sku769ecg78vdaja.apps.goo
   3. The first time, it hydrates the Zustand store through the sync storage (see below). When the
      storage reads Drive, it parses `polyglot-data` with a Zod schema. If the file does not exist,
      or does not parse, it writes a new file with the default data.
+  4. It parses the cards of each added deck (see [Added decks](#added-decks)).
+- `/review/:deckId`, the review of one deck, or "Done for today" when no card is left today. Its
+  loader does steps 2 and 3, and loads the deck and the FSRS model. If the user did not add the
+  deck, it redirects to `/`.
 - `/sign-in`, the "Sign in with Google" button, and the error of the last sign-in. If a user is
   signed in, the loader redirects to `/`.
 
 If a loader throws, the route shows "The app could not start" with the error.
+
+"Sign out" deletes the stored tokens. oidc-client-ts then fires `userUnloaded`, and the app goes to
+`/sign-in`. The local copy of the data stays, so the same account finds it at the next sign-in.
 
 ## Storage and sync
 
@@ -134,7 +141,8 @@ Sync between devices:
 - At start, if the flag is set, the local copy wins and goes to Drive. If the flag is not set, Drive
   wins and goes to the local copy. If Drive cannot be reached, the app starts from the local copy.
 
-For now the data holds only a schema version: `{ version: 1 }`.
+The data is `{ version: 1, decks }`. `decks` holds the review state of each added deck, by deck
+UUID.
 
 Prebuilt decks are not user state.
 
@@ -167,6 +175,18 @@ Prebuilt decks are not user state.
   the app fetches each audio file with `fetch()` and plays it from a blob URL.
 - `r2.dev` has a rate limit, and Cloudflare says that it is not for production. A custom domain on
   the bucket removes the limit, and changes only the base URL in the app.
+
+### Added decks
+
+- A deck is added exactly when the user data holds its review state.
+- "Add" downloads every file of the deck, and adds the deck only after the download succeeds, so
+  an added deck always works offline.
+- Drive syncs the added decks, so on another device the cache can lack the files of an added deck.
+  When the app loads an added deck, it downloads the missing files in the background.
+- A deck that does not load (for example offline, before its first download on this device) shows
+  in "Add a deck" again.
+- `src/decks/deckStore.ts` holds the parsed decks and the downloads in a Zustand store that is not
+  saved anywhere.
 
 ### Format
 
@@ -252,7 +272,12 @@ The app shows one deck at a time. Each deck has its own daily session.
     as with siblings.
 - A day starts at 4 am local time.
 - A card that fails often gets no special handling.
-- Audio plays when its side shows, with a replay button.
+- Audio plays when its side shows, with a replay button. A `read` or `listen` card plays it with
+  the prompt, a `say` card at the reveal.
+- A card is known when FSRS schedules it 21 days or more ahead, as a "mature" card in Anki. A card
+  that the user answered and that is not known is learning.
+- The forecast counts the cards whose due date falls on each of the next 7 days.
+- "Done for today" counts the cards answered today, and the cards that got a "Forgot" today.
 - The app has no settings.
 
 ## PWA
@@ -322,8 +347,10 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 | `progress.ts`  | The review state of a deck, saved to Drive, with its Zod schema.                |
 | `session.ts`   | The session: which card shows next, what an answer changes, the "more" buttons. |
 | `face.ts`      | What each card shows before and after the reveal.                               |
-| `catalog.ts`   | The list of decks.                                                              |
+| `catalog.ts`   | The list of decks, with their metadata and card count.                          |
 | `deckFiles.ts` | The files of a deck, and the files that the cache does not have.                |
+| `library.ts`   | The added decks: add, remove, update the review state of one deck.              |
+| `overview.ts`  | The card counts of a deck, the cards left today, the forecast, the day result.  |
 
 - Each core function is pure: data in, data out. The core reads no clock, no randomness, no
   storage and no network. The caller passes the time.
@@ -331,6 +358,10 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
   and passes the scheduler to the core.
 - React components, loaders and the store are the shell. They read input, call the core, save the
   result and render it. A component holds no domain logic.
+- `src/pages/` holds the pages, which connect the store, the router and the core to `src/ui/`.
+  `src/pages/views.ts` maps the output of the core to the props of the screens.
+- A page reads the time through `useNow()`, which updates each minute. Event handlers read the
+  clock themselves, so each answer gets its exact time.
 - `src/ui/` holds the presentational components: props in, JSX out, with no store, router, loader
   or core call. Callbacks are props. The screens nest smaller parts (slab, band, rows, action bar),
   so the styles change without the shell. Each component file imports its own plain CSS file, with
@@ -409,6 +440,7 @@ from `decks/`. There are no unit tests of smaller parts.
   3. Claude writes these keys into the `localStorage` of `localhost:5173` in the profile, then
      deletes the file. Git ignores the file and the profile.
   4. Claude tests in a headless browser:
-     `npx agent-browser --profile "$PWD/.agent-browser-profile" --args "--no-sandbox,--disable-gpu" <cmd>`.
+     `npx agent-browser --profile "$PWD/.agent-browser-profile" --args "--no-sandbox,--disable-gpu,--mute-audio" <cmd>`.
+     The review plays audio, so the browser must run muted.
      The session lasts as long as the refresh token (see [Auth](#auth)).
 - The dev server runs on `http://localhost:5173`. The Google OAuth client accepts this origin.

@@ -46,6 +46,6 @@ describe("more new cards", () => {
     const learned = study(small, EMPTY_DECK_PROGRESS, at(1)).progress;
     const all = study(small, addNewCards(learned, at(1, 20)), at(1, 20));
     expect(all.answers).toHaveLength(5);
-    expect(session(small, all.progress, at(1, 21)).canAddNewCards).toBe(false);
+    expect(session(small, all.progress, at(1, 21)).moreNew).toBe(0);
   });
 });

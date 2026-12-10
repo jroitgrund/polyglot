@@ -16,6 +16,11 @@ export function deckFilePath(deckId: string, name: string): string {
   return `${deckId}/${name}`;
 }
 
+/** Whether a path, relative to the root of the deck bucket, is a file of the deck. */
+export function isDeckFile(deckId: string, path: string): boolean {
+  return path.startsWith(deckFilePath(deckId, ""));
+}
+
 /** The paths of all the files that a deck needs offline: its cards file and its audio. */
 export function deckFiles(deckId: string, deck: Deck): readonly string[] {
   const audio = uniq(

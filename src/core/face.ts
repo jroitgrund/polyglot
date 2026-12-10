@@ -26,7 +26,7 @@ const PROMPTS: Readonly<Record<CardKind, (info: DeckInfo, row: Row) => Omit<Card
       prompt: { native: null, foreign: null, audio },
     }),
     say: (info, { native }) => ({
-      instruction: `Say it in ${info.language}`,
+      instruction: `Say it in ${info.languages.foreign}`,
       prompt: { native, foreign: null, audio: null },
     }),
   };
@@ -34,4 +34,12 @@ const PROMPTS: Readonly<Record<CardKind, (info: DeckInfo, row: Row) => Omit<Card
 export function cardFace(info: DeckInfo, card: Card): CardFace {
   const { native, foreign, audio } = card.row;
   return { ...PROMPTS[card.kind](info, card.row), answer: { native, foreign, audio } };
+}
+
+/** The audio that plays when the face shows: each side plays its audio once, when it appears. */
+export function autoplayAudio(face: CardFace, revealed: boolean): string | null {
+  if (!revealed) {
+    return face.prompt.audio;
+  }
+  return face.prompt.audio === null ? face.answer.audio : null;
 }

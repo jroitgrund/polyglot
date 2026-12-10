@@ -1,20 +1,5 @@
-/** Card counts of one deck, by memory state. They add up to the cards of the deck. */
-export interface DeckCounts {
-  readonly new: number;
-  readonly learning: number;
-  readonly known: number;
-}
-
-/** The cards left in today's session of a deck. */
-export interface TodayCounts {
-  readonly due: number;
-  readonly new: number;
-}
-
-export interface Languages {
-  readonly native: string;
-  readonly foreign: string;
-}
+import type { Languages } from "../core/deck.ts";
+import type { DeckCounts, TodayCounts } from "../core/overview.ts";
 
 export interface MyDeck {
   readonly id: string;

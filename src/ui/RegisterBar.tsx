@@ -1,6 +1,6 @@
 import { type CSSProperties, useMemo } from "react";
 import "./RegisterBar.css";
-import type { DeckCounts } from "./types.ts";
+import type { DeckCounts } from "../core/overview.ts";
 
 /** The cards of a deck as three registers: known, learning, new. */
 export function RegisterBar({ counts }: Readonly<{ counts: DeckCounts }>) {

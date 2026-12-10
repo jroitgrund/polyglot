@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { DeckInfo } from "../core/deck.ts";
 import { parseDeck } from "../core/deck.ts";
-import { cardFace } from "../core/face.ts";
+import { autoplayAudio, cardFace } from "../core/face.ts";
 import { DECK_ID, HEADER, deckOf, defined, ids, loadDeck, rowId } from "./simulation.ts";
 
 describe("deck", () => {
@@ -55,16 +55,22 @@ describe("deck", () => {
   });
 });
 
-describe("card face", () => {
-  const info: DeckInfo = { id: DECK_ID, name: "Darija travel", language: "Darija" };
-  const deck = loadDeck(
-    [HEADER, `${rowId(0)},read listen say,hello,greeting,salam,polite,abc`].join("\n"),
-  );
-  const native = { text: "hello", note: "greeting" };
-  const foreign = { text: "salam", note: "polite" };
-  const audio = `${rowId(0)}-abc.m4a`;
-  const all = { native, foreign, audio };
+const info: DeckInfo = {
+  id: DECK_ID,
+  name: "Darija travel",
+  description: "Travel phrases.",
+  languages: { native: "English", foreign: "Darija" },
+  cardCount: 3,
+};
+const deck = loadDeck(
+  [HEADER, `${rowId(0)},read listen say,hello,greeting,salam,polite,abc`].join("\n"),
+);
+const native = { text: "hello", note: "greeting" };
+const foreign = { text: "salam", note: "polite" };
+const audio = `${rowId(0)}-abc.m4a`;
+const all = { native, foreign, audio };
 
+describe("card face", () => {
   test("read prompts with the foreign side and its audio", () => {
     expect(cardFace(info, defined(deck.cards[0]))).toEqual({
       instruction: "What does it mean?",
@@ -87,5 +93,19 @@ describe("card face", () => {
       prompt: { native, foreign: null, audio: null },
       answer: all,
     });
+  });
+});
+
+describe("autoplay", () => {
+  test.each([
+    ["read", 0, audio, null],
+    ["listen", 1, audio, null],
+    ["say", 2, null, audio],
+  ])("%s plays the audio once, when its side shows", (_, index, beforeReveal, afterReveal) => {
+    const face = cardFace(info, defined(deck.cards[index]));
+    expect([autoplayAudio(face, false), autoplayAudio(face, true)]).toEqual([
+      beforeReveal,
+      afterReveal,
+    ]);
   });
 });

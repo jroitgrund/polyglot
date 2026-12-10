@@ -20,7 +20,7 @@ describe("review ahead", () => {
   const first = study(deck, reviewAhead(deck, afterDay2, at(2, 20)), at(2, 20));
 
   test("is not available for cards that the user answered today", () => {
-    expect(session(deck, afterDay1, at(1, 20)).canReviewAhead).toBe(false);
+    expect(session(deck, afterDay1, at(1, 20)).moreAhead).toBe(0);
   });
 
   test("adds the 10 cards with the earliest due date", () => {
@@ -42,7 +42,7 @@ describe("review ahead", () => {
     const second = study(deck, reviewAhead(deck, first.progress, at(2, 21)), at(2, 21));
     const answered = [...first.answers, ...second.answers].map((given) => given.card);
     expect(ids(sortBy(answered, ["id"]))).toEqual(ids(sortBy(learnedDay1, ["id"])));
-    expect(session(deck, second.progress, at(2, 22)).canReviewAhead).toBe(false);
+    expect(session(deck, second.progress, at(2, 22)).moreAhead).toBe(0);
   });
 
   test("keeps the cards that the user did not answer for today only", () => {

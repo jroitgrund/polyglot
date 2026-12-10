@@ -1,4 +1,4 @@
-import { sortBy, uniqBy } from "es-toolkit";
+import { sortBy, uniq, uniqBy } from "es-toolkit";
 import type { Card, Deck } from "./deck.ts";
 import { type Day, dayOf } from "./day.ts";
 import type { Grade, Scheduler } from "./fsrs.ts";
@@ -12,16 +12,21 @@ export const MORE_CARDS = 10;
 export interface Session {
   /** The cards left today, in order. The first card is the next one to show. */
   readonly queue: readonly Card[];
-  readonly canAddNewCards: boolean;
-  readonly canReviewAhead: boolean;
+  /** The cards answered today that are not due again today. */
+  readonly done: number;
+  /** The cards that "More new cards" adds. */
+  readonly moreNew: number;
+  /** The cards that "Review ahead" adds. */
+  readonly moreAhead: number;
 }
 
 export function session(deck: Deck, progress: DeckProgress, now: Date): Session {
   const plan = planDay(deck, progress, dayOf(now));
   return {
     queue: plan.queue,
-    canAddNewCards: plan.moreNew.length > 0,
-    canReviewAhead: plan.moreAhead.length > 0,
+    done: plan.done,
+    moreNew: Math.min(MORE_CARDS, plan.moreNew.length),
+    moreAhead: Math.min(MORE_CARDS, plan.moreAhead.length),
   };
 }
 
@@ -37,9 +42,11 @@ export function answer(
     fsrs: scheduler.review(current?.fsrs ?? null, card.id, grade, now),
     introducedAt: current?.introducedAt ?? now,
   };
+  const today = todayOf(progress, dayOf(now));
   return {
     cards: { ...progress.cards, [card.id]: next },
-    today: todayOf(progress, dayOf(now)),
+    today:
+      grade === "forgot" ? { ...today, forgotten: uniq([...today.forgotten, card.id]) } : today,
   };
 }
 
@@ -59,6 +66,7 @@ export function reviewAhead(deck: Deck, progress: DeckProgress, now: Date): Deck
 
 interface DayPlan {
   readonly queue: readonly Card[];
+  readonly done: number;
   /** The new cards after the daily limit, for "More new cards". */
   readonly moreNew: readonly Card[];
   /** The cards that are not due today, by due date, for "Review ahead". */
@@ -100,6 +108,7 @@ function planDay(deck: Deck, progress: DeckProgress, day: Day): DayPlan {
   );
   return {
     queue: cardsOf(queue),
+    done: withStatus("done").length,
     moreNew: cardsOf(unseen.slice(newLimit)),
     moreAhead: cardsOf(moreAhead),
   };
@@ -124,10 +133,7 @@ interface Classified {
 }
 
 function classify(deck: Deck, progress: DeckProgress, day: Day): readonly Classified[] {
-  const answeredToday = (card: Card): boolean => {
-    const lastReviewAt = progress.cards[card.id]?.fsrs.lastReviewAt ?? null;
-    return lastReviewAt !== null && lastReviewAt >= day.start;
-  };
+  const answeredToday = (card: Card): boolean => answeredOn(progress, card, day);
   // A sibling gives the answer of the other, so a row shows at most one card per day.
   const rowsAnsweredToday = new Set(
     deck.cards.filter((card) => answeredToday(card)).map((card) => card.row.id),
@@ -151,10 +157,16 @@ function classify(deck: Deck, progress: DeckProgress, day: Day): readonly Classi
   });
 }
 
-function todayOf(progress: DeckProgress, day: Day): Today {
+export function answeredOn(progress: DeckProgress, card: Card, day: Day): boolean {
+  const lastReviewAt = progress.cards[card.id]?.fsrs.lastReviewAt ?? null;
+  return lastReviewAt !== null && lastReviewAt >= day.start;
+}
+
+/** The fields of `progress.today` for `day`. They reset when a new day starts. */
+export function todayOf(progress: DeckProgress, day: Day): Today {
   return progress.today?.day === day.key
     ? progress.today
-    : { day: day.key, extraNew: 0, ahead: [] };
+    : { day: day.key, extraNew: 0, ahead: [], forgotten: [] };
 }
 
 function introducedOn(progress: DeckProgress, day: Day): number {

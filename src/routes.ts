@@ -1,21 +1,34 @@
 import type { RouteObject } from "react-router";
-import { homeLoader, signInLoader } from "./loaders.ts";
-import { ErrorPage, HomePage, LoadingPage, SignInPage } from "./pages.tsx";
+import { deckListLoader, reviewLoader, signInLoader } from "./loaders.ts";
+import { DeckListPage } from "./pages/DeckListPage.tsx";
+import { AppLayout, ErrorPage, SignInPage } from "./pages/pages.tsx";
+import { ReviewPage } from "./pages/ReviewPage.tsx";
+import { LoadingScreen } from "./ui/StatusScreens.tsx";
 
 export const routes: RouteObject[] = [
   {
-    path: "/",
-    loader: homeLoader,
-    Component: HomePage,
+    Component: AppLayout,
     ErrorBoundary: ErrorPage,
-    HydrateFallback: LoadingPage,
-  },
-  {
-    path: "/sign-in",
-    loader: signInLoader,
-    Component: SignInPage,
-    ErrorBoundary: ErrorPage,
-    HydrateFallback: LoadingPage,
+    children: [
+      {
+        path: "/",
+        loader: deckListLoader,
+        Component: DeckListPage,
+        HydrateFallback: LoadingScreen,
+      },
+      {
+        path: "/review/:deckId",
+        loader: reviewLoader,
+        Component: ReviewPage,
+        HydrateFallback: LoadingScreen,
+      },
+      {
+        path: "/sign-in",
+        loader: signInLoader,
+        Component: SignInPage,
+        HydrateFallback: LoadingScreen,
+      },
+    ],
   },
   ...(import.meta.env.DEV
     ? [
