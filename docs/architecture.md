@@ -132,7 +132,106 @@ Sync between devices:
 
 For now the data holds only a schema version: `{ version: 1 }`.
 
-Prebuilt decks are static assets of the app. They are not user state.
+Prebuilt decks are not user state.
+
+## Decks
+
+### Storage
+
+- Every deck and its audio live in the R2 bucket `polyglot-decks`. The app reads them from its
+  public `r2.dev` URL, https://pub-8730d4e87a6d4b5cbafad9ecfff80d3c.r2.dev, so the bucket has a
+  CORS rule for the app origins.
+- `index.json` lists the decks. Each deck is a folder with `cards.csv` and the audio files.
+- The source decks (`*.apkg`) are not in git. A script in the repo converts them and uploads the
+  result to the bucket with `wrangler r2 object put`. A person runs it on their machine, signed in
+  with `wrangler login`. CI does not upload decks.
+- The service worker does not precache decks. It fetches `index.json` and `cards.csv` from the
+  network first, and uses the cached copy only offline. It caches each audio file at the first
+  fetch (`CacheFirst`), and keeps it forever. When the user adds a deck, the app downloads all its
+  files, so the deck works offline.
+- The app calls `navigator.storage.persist()`, so the browser does not delete the cache when disk
+  space is low.
+- Safari asks for audio with `Range` requests, and a cached full response does not answer them. So
+  the app fetches each audio file with `fetch()` and plays it from a blob URL.
+- `r2.dev` has a rate limit, and Cloudflare says that it is not for production. A custom domain on
+  the bucket removes the limit, and changes only the base URL in the app.
+
+### Format
+
+`cards.csv` has one row for each item to learn, with these columns:
+
+| Column         | Content                                                               |
+| -------------- | --------------------------------------------------------------------- |
+| `id`           | UUID of the row.                                                      |
+| `cards`        | The cards that the row makes: one or more of `read`, `listen`, `say`. |
+| `native_text`  | The text to remember or to explain, in the native language.           |
+| `native_note`  | Optional. Secondary text, shown with the native side.                 |
+| `foreign_text` | The text to remember or to explain, in the foreign language.          |
+| `foreign_note` | Optional. Secondary text, shown with the foreign side.                |
+| `audio`        | Optional. A short hash of the recording of `foreign_text`.            |
+
+- Text has two kinds: the text and the note. Neither language ranks above the other. There is no
+  inline markup.
+- The audio file is `<id>-<hash>.m4a` (AAC, about 32 kbit/s mono). A new recording gets a new hash,
+  so a new URL, and the cache never serves the old recording.
+- The audio belongs to the foreign side.
+
+Each value of `cards` is one card:
+
+| Card     | Prompt                       | Answer adds                   |
+| -------- | ---------------------------- | ----------------------------- |
+| `read`   | foreign text, note and audio | native text and note          |
+| `listen` | foreign audio only           | foreign text and note, native |
+| `say`    | native text and note         | foreign text, note and audio  |
+
+- A note shows with its side.
+- After the reveal, the prompt stays on the screen.
+- The app writes the instruction of each card, for example "Say it in Darija". The deck does not.
+- The card ID is `<row id>/<card>`. The review state in Drive uses it.
+- The cards of one row are siblings.
+
+### Conversion from Anki
+
+The script maps each Anki note to one row. It derives the row UUID from the Anki note GUID (UUID
+v5), so a new version of the source deck gives the same IDs, and the review state stays linked to
+its cards.
+
+For `darija-travel.apkg`:
+
+| Anki note type | `cards`      | Native                             | Foreign                                           |
+| -------------- | ------------ | ---------------------------------- | ------------------------------------------------- |
+| word           | `read say`   | English                            | Darija, audio; note: the Anki note                |
+| sentence       | `listen say` | English                            | Darija, audio; note: the Anki note                |
+| situation      | `say`        | the situation                      | Darija, audio; note: English translation          |
+| conjugation    | `say`        | English; note: the gap and the cue | full sentence, audio                              |
+| principle      | `say`        | the question                       | example, audio; note: rule and translation        |
+| sound          | `say`        | "How do you pronounce 7?"          | example, audio; note: description and translation |
+| minimal pair   | none         | not converted                      | not converted                                     |
+
+The Anki notes of words and sentences go on the foreign side, because a `say` prompt shows the
+native side, and these notes often contain the answer. The script removes the HTML (only `<b>`).
+
+## Review
+
+The app shows one deck at a time. Each deck has its own daily session.
+
+- Scheduler: FSRS with the default parameters, through `ts-fsrs`. No optimizer. Desired retention
+  90%, fixed.
+- Two buttons: "Forgot" (FSRS Again) and "Remembered" (FSRS Good). There is no undo.
+- 20 new cards per day for each deck, in the order of the rows, and in the order of `cards` inside
+  a row. Reviews have no daily limit, because a limit hides the late cards until they become a
+  larger pile.
+- New cards and reviews come mixed in the session.
+- A failed card comes back at the end of the session, until the user knows it. There are no
+  timers.
+- Siblings never show on the same day, for new cards and reviews. A sibling gives the answer of
+  the other, so the second sibling of a day gets a "Remembered" from short-term memory, and FSRS
+  then gives it too long an interval.
+- Intervals have fuzz, so the cards learned on the same day spread across several days.
+- A day starts at 4 am local time.
+- A card that fails often gets no special handling.
+- Audio plays when its side shows, with a replay button.
+- The app has no settings.
 
 ## PWA
 

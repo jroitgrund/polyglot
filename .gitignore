@@ -36,3 +36,6 @@ UP-TO-YOU.md
 # agent-browser profile with the signed-in Google session, local only
 .agent-browser-profile
 .agent-browser-session.json
+
+# source decks, uploaded to R2 by hand, never in git
+*.apkg
