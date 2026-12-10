@@ -24,8 +24,13 @@ export const syncStorage: PersistStorage<AppData> = {
       const remote = await loadAppData();
       window.localStorage.setItem(LOCAL_COPY_KEY, serializeAppData(remote));
       return { state: remote };
-    } catch {
-      return local === undefined ? null : { state: local };
+    } catch (error) {
+      // With no local copy, there is no true data to start from. A start from the default data
+      // would let the next change erase the Drive file.
+      if (local === undefined) {
+        throw error;
+      }
+      return { state: local };
     }
   },
   setItem: (_name: string, value: Readonly<StorageValue<AppData>>) => {

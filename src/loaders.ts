@@ -7,7 +7,7 @@ import { addedDecks } from "./core/library.ts";
 import { checkedDecks, readyDeck, startDeckSync } from "./decks/deckSync.ts";
 import { loadScheduler } from "./scheduler.ts";
 import { claimLocalCopy } from "./storage/syncStorage.ts";
-import { useAppStore } from "./store.ts";
+import { hydrateAppStore, useAppStore } from "./store.ts";
 
 export interface DeckListData {
   readonly email: string;
@@ -61,9 +61,7 @@ async function startApp(): Promise<string | undefined> {
     return undefined;
   }
   claimLocalCopy(session.userId);
-  if (!useAppStore.persist.hasHydrated()) {
-    await useAppStore.persist.rehydrate();
-  }
+  await hydrateAppStore();
   startDeckSync();
   return session.email;
 }

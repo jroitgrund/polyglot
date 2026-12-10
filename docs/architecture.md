@@ -102,7 +102,8 @@ is hardcoded in the app: `376693674625-7bk9s8b55hk5rl47sku769ecg78vdaja.apps.goo
      `/sign-in`.
   3. The first time, it hydrates the Zustand store through the sync storage (see below). When the
      storage reads Drive, it parses `polyglot-data` with a Zod schema. If the file does not exist,
-     or does not parse, it writes a new file with the default data.
+     or does not parse, it writes a new file with the default data. Until the store hydrates,
+     the loader throws, so no screen renders and no change is written (see below).
   4. It starts the deck sync (see [Added decks](#added-decks)), and waits until the sync knows,
      for each added deck, the files that the cache lacks.
 - `/review/:deckId`, the review of one deck, or "Done for today" when no card is left today. Its
@@ -144,6 +145,9 @@ Sync between devices:
   it tries again at the next change and when the browser goes back online.
 - At start, if the flag is set, the local copy wins and goes to Drive. If the flag is not set, Drive
   wins and goes to the local copy. If Drive cannot be reached, the app starts from the local copy.
+- If Drive cannot be reached and the device has no local copy, the app does not start: it shows
+  "The app could not start", and the next navigation or reload tries again. A start from the
+  default data would let the next change erase the Drive file.
 
 The data is `{ version: 1, decks }`. `decks` holds the review state of each added deck, by deck
 UUID.
