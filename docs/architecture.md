@@ -34,7 +34,7 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 | Lint                | Oxlint, with type-aware rules through `oxlint-tsgolint`  |
 | Format              | oxfmt                                                    |
 | Tests               | Vitest                                                   |
-| Auth                | Browser-only OIDC, Google only (library not decided)     |
+| Auth                | `oidc-client-ts`, browser-only OIDC, Google only         |
 | Storage             | Google Drive `appDataFolder`                             |
 | Hosting             | Cloudflare Workers static assets (no Worker code)        |
 | CI/CD               | GitHub Actions                                           |
@@ -49,14 +49,19 @@ Google is the only identity provider.
 The whole app is behind sign-in. A signed-out user sees only a sign-in page with a "Sign in with
 Google" button. No other page renders until the user is signed in.
 
-The flow is authorization code with PKCE, in the browser. Google's token endpoint requires
-`client_secret` for the "Web application" OAuth client, even with PKCE, so the app must send the
-secret from the browser. That secret is then public by design: it lives in committed config, not
-in a GitHub secret.
+The flow is authorization code with PKCE, in the browser, through `oidc-client-ts`.
+`src/auth/auth.ts` is the only code that uses it. `src/auth/googleClient.ts` holds the client
+constants.
 
-msal-browser has no option to send `client_secret`. Its `extraParameters` adds the secret to the
-token request, but also to the authorize URL, and Google refuses `client_secret` there. So
-msal-browser cannot complete sign-in with this client, and the auth library is not decided.
+Google's token endpoint requires `client_secret` for the "Web application" OAuth client, even with
+PKCE, so the app sends the secret from the browser. oidc-client-ts sends it only in the token
+request, not in the authorize URL. The secret is public by design: it is a constant in the source,
+not a GitHub secret.
+
+The app asks for `access_type=offline` and `prompt=consent`, because Google returns a refresh token
+only for offline access, and only when the user sees the consent screen. oidc-client-ts keeps the
+user and its tokens in `localStorage`, so the session survives a reload. It renews the access token
+with the refresh token before it expires. If the renewal fails, the user is signed out.
 
 The OAuth client accepts the redirect URIs `http://localhost:5173/` and
 `https://polyglot.jroitgrund.workers.dev/`. Google matches redirect URIs exactly, so each must end
@@ -73,16 +78,24 @@ else in the user's Drive.
 
 The storage module `src/storage/drive.ts` reads all state from `appDataFolder` and saves all state
 to it. It is the only code that calls the Drive API. `src/storage/appData.ts` holds the Zod schema,
-the file name and the default data. The Zustand store loads from the storage module and saves
-through it.
+the file name and the default data.
 
 All app data is one JSON file in `appDataFolder`. Its name is the constant `polyglot-data`.
 
-When the app loads, after sign-in:
+When the app loads (`src/startup.ts`), before the first render:
 
-1. The app reads `polyglot-data` and parses it with a Zod schema.
-2. If the file does not exist, or does not parse, the app writes a new file with the default data.
-3. The app puts the data into the Zustand store.
+1. If the URL is the redirect back from Google, the app redeems the code. Otherwise it reads the
+   stored user, and renews the access token if it expired.
+2. If there is no user, the app shows the sign-in page.
+3. The app reads `polyglot-data` and parses it with a Zod schema.
+4. If the file does not exist, or does not parse, the app writes a new file with the default data.
+
+Sync between devices:
+
+- The Drive file holds the full state, and the last write wins.
+- The Zustand `persist` middleware reads and writes the Drive file, through a custom storage.
+- `localStorage` holds a copy on the device, as a cache and an outbox for changes that are not yet
+  on Drive.
 
 For now the data holds only a schema version: `{ version: 1 }`.
 

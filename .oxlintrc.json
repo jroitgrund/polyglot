@@ -38,6 +38,11 @@
     "typescript/prefer-readonly": "error",
     "import/no-cycle": "error",
     "import/no-default-export": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    "typescript/prefer-readonly-parameter-types": [
+      "error",
+      { "allow": [{ "from": "lib", "name": "Promise" }] }
+    ],
     "react/react-in-jsx-scope": "off",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
