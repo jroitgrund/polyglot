@@ -2,7 +2,7 @@ import type { PersistStorage, StorageValue } from "zustand/middleware";
 import { type AppData, parseAppData, serializeAppData } from "./appData.ts";
 import { loadAppData, saveAppData } from "./drive.ts";
 
-const LOCAL_COPY_KEY = "polyglot-data";
+export const LOCAL_COPY_KEY = "polyglot-data";
 // Set while the local copy holds changes that Drive does not have yet: at start, the local copy
 // then wins over Drive.
 const UNSYNCED_KEY = "polyglot-unsynced";

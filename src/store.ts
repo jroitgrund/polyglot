@@ -2,12 +2,12 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import * as library from "./core/library.ts";
 import type { DeckProgress } from "./core/progress.ts";
-import { APP_DATA_FILE_NAME, type AppData, DEFAULT_APP_DATA } from "./storage/appData.ts";
-import { syncStorage } from "./storage/syncStorage.ts";
+import { type AppData, DEFAULT_APP_DATA } from "./storage/appData.ts";
+import { LOCAL_COPY_KEY, syncStorage } from "./storage/syncStorage.ts";
 
 export const useAppStore = create<AppData>()(
   persist(() => DEFAULT_APP_DATA, {
-    name: APP_DATA_FILE_NAME,
+    name: LOCAL_COPY_KEY,
     storage: syncStorage,
     skipHydration: true,
   }),
