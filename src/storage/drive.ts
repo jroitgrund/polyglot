@@ -1,12 +1,11 @@
-import { isEqual } from "es-toolkit";
 import { z } from "zod";
 import { type AuthorizedRequest, authorizedFetch } from "../auth/auth.ts";
 import {
   APP_DATA_FILE_NAME,
   type AppData,
-  mergeAppData,
   type ParsedAppData,
   parseAppData,
+  planDriveSync,
   serializeAppData,
 } from "./appData.ts";
 
@@ -24,14 +23,14 @@ export async function syncWithDrive(local: AppData): Promise<AppData> {
   const fileId = await findAppDataFile();
   const remote: ParsedAppData =
     fileId === undefined ? { kind: "invalid" } : parseAppData(await readFile(fileId));
-  if (remote.kind === "newer") {
+  const plan = planDriveSync(local, remote);
+  if (plan.kind === "newer") {
     throw new Error("A newer version of the app saved your data. Reload the page.");
   }
-  const merged = remote.kind === "data" ? mergeAppData(local, remote.data) : local;
-  if (remote.kind !== "data" || !isEqual(merged, remote.data)) {
-    await writeAppDataFile(fileId, merged);
+  if (plan.kind === "write") {
+    await writeAppDataFile(fileId, plan.data);
   }
-  return merged;
+  return plan.data;
 }
 
 async function writeAppDataFile(fileId: string | undefined, data: AppData): Promise<void> {

@@ -1,3 +1,4 @@
+import { isEqual } from "es-toolkit";
 import { z } from "zod";
 import { librarySchema, mergeLibrary } from "../core/library.ts";
 
@@ -38,6 +39,30 @@ export function parseAppData(text: string): ParsedAppData {
   return version.success && version.data.version > APP_DATA_VERSION
     ? { kind: "newer" }
     : { kind: "invalid" };
+}
+
+/**
+ * - newer: a newer build wrote the Drive file. This build must not write over it.
+ * - keep: the Drive file holds all the merged data, so the sync writes nothing.
+ * - write: the sync writes the merged data to Drive.
+ */
+export type DriveSyncPlan =
+  | { readonly kind: "newer" }
+  | { readonly kind: "keep"; readonly data: AppData }
+  | { readonly kind: "write"; readonly data: AppData };
+
+/** `remote` is `invalid` when Drive has no file. */
+export function planDriveSync(local: AppData, remote: ParsedAppData): DriveSyncPlan {
+  if (remote.kind === "newer") {
+    return { kind: "newer" };
+  }
+  if (remote.kind === "invalid") {
+    return { kind: "write", data: local };
+  }
+  const merged = mergeAppData(local, remote.data);
+  return isEqual(merged, remote.data)
+    ? { kind: "keep", data: merged }
+    : { kind: "write", data: merged };
 }
 
 export function serializeAppData(data: AppData): string {

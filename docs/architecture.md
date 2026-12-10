@@ -135,7 +135,8 @@ else in the user's Drive.
 
 The storage module `src/storage/drive.ts` reads all state from `appDataFolder` and saves all state
 to it. It is the only code that calls the Drive API. `src/storage/appData.ts` holds the Zod schema,
-the file name and the default data.
+the file name, the default data, and `planDriveSync`, the pure plan of a sync: stop, write to
+Drive, or write nothing.
 
 All app data is one JSON file in `appDataFolder`. Its name is the constant `polyglot-data`. Drive does not
 keep names unique, so two devices at first start can each create a file. Every device reads and

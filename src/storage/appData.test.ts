@@ -1,5 +1,12 @@
-import { expect, test } from "vitest";
-import { DEFAULT_APP_DATA, parseAppData, serializeAppData } from "./appData.ts";
+import { describe, expect, test } from "vitest";
+import { EMPTY_DECK_PROGRESS } from "../core/progress.ts";
+import {
+  type AppData,
+  DEFAULT_APP_DATA,
+  parseAppData,
+  planDriveSync,
+  serializeAppData,
+} from "./appData.ts";
 
 test("parses saved app data", () => {
   expect(parseAppData('{"version":2,"decks":{}}')).toEqual({
@@ -24,5 +31,46 @@ test("parses what it serializes", () => {
   expect(parseAppData(serializeAppData(DEFAULT_APP_DATA))).toEqual({
     kind: "data",
     data: DEFAULT_APP_DATA,
+  });
+});
+
+const DECK_A = "8b0f6f7e-3c39-4f5e-9a51-0c2b8a1d6e10";
+const DECK_B = "5d1c4a9e-2f7b-4c3d-8e6a-1b0f9c2d7e34";
+
+function withDecks(...deckIds: readonly string[]): AppData {
+  return {
+    version: 2,
+    decks: Object.fromEntries(
+      deckIds.map((deckId) => [
+        deckId,
+        { addedAt: new Date("2026-01-01T09:00:00Z"), progress: EMPTY_DECK_PROGRESS },
+      ]),
+    ),
+  };
+}
+
+describe("a sync with Drive", () => {
+  test("writes nothing when a newer build wrote the Drive file", () => {
+    expect(planDriveSync(withDecks(DECK_A), { kind: "newer" })).toEqual({ kind: "newer" });
+  });
+
+  test("writes the local copy when Drive has no file, or a file that does not parse", () => {
+    expect(planDriveSync(withDecks(DECK_A), { kind: "invalid" })).toEqual({
+      kind: "write",
+      data: withDecks(DECK_A),
+    });
+  });
+
+  test("writes the merged data when Drive lacks part of it", () => {
+    expect(planDriveSync(withDecks(DECK_A), { kind: "data", data: withDecks(DECK_B) })).toEqual({
+      kind: "write",
+      data: withDecks(DECK_A, DECK_B),
+    });
+  });
+
+  test("writes nothing when Drive holds all of the local copy", () => {
+    expect(
+      planDriveSync(withDecks(DECK_A), { kind: "data", data: withDecks(DECK_A, DECK_B) }),
+    ).toEqual({ kind: "keep", data: withDecks(DECK_A, DECK_B) });
   });
 });
