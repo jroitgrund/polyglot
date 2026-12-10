@@ -451,6 +451,7 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 
 | Module         | Content                                                                         |
 | -------------- | ------------------------------------------------------------------------------- |
+| `date.ts`      | The format of a time in the saved data.                                         |
 | `deck.ts`      | Parses `cards.csv` into rows and cards.                                         |
 | `day.ts`       | The day that starts at 4 am.                                                    |
 | `fsrs.ts`      | The ts-fsrs configuration, and the memory state of a card.                      |

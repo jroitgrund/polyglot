@@ -1,5 +1,6 @@
 import { DefaultScheduler, Rating } from "ts-fsrs";
 import { z } from "zod";
+import { dateSchema } from "./date.ts";
 import type { CardId } from "./deck.ts";
 
 export interface Scheduler {
@@ -8,8 +9,6 @@ export interface Scheduler {
 }
 
 export type Grade = "forgot" | "remembered";
-
-const dateSchema = z.iso.datetime().transform((value) => new Date(value));
 
 /** The memory state of one card, as ts-fsrs computes it. */
 export const fsrsCardSchema = z

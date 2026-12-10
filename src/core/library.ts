@@ -1,6 +1,7 @@
 import { mapValues } from "es-toolkit";
 import { z } from "zod";
 import { DECKS } from "./catalog.ts";
+import { dateSchema } from "./date.ts";
 import type { DeckInfo } from "./deck.ts";
 import {
   type DeckProgress,
@@ -8,8 +9,6 @@ import {
   EMPTY_DECK_PROGRESS,
   mergeProgress,
 } from "./progress.ts";
-
-const dateSchema = z.iso.datetime().transform((value) => new Date(value));
 
 /**
  * A removed deck keeps its entry, with the time of the removal. Without it, a merge cannot tell

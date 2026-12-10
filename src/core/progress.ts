@@ -1,6 +1,7 @@
 import { mapValues, uniq } from "es-toolkit";
 import { min } from "date-fns";
 import { z } from "zod";
+import { dateSchema } from "./date.ts";
 import { type CardId, cardIdSchema } from "./deck.ts";
 import { fsrsCardSchema } from "./fsrs.ts";
 
@@ -8,7 +9,7 @@ const cardProgressSchema = z
   .object({
     fsrs: fsrsCardSchema,
     /** The time of the first answer, to count the new cards of a day. */
-    introducedAt: z.iso.datetime().transform((value) => new Date(value)),
+    introducedAt: dateSchema,
   })
   .readonly();
 
