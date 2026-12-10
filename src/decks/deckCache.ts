@@ -43,7 +43,7 @@ export async function deleteDeckFiles(deckIds: ReadonlySet<string>): Promise<voi
   const files = (await cache.keys()).filter((request) =>
     deckIds.has(pathDeckId(pathOf(request.url))),
   );
-  await Promise.all(files.map(async (request) => cache.delete(request)));
+  await Promise.all(files.map((request) => cache.delete(request)));
 }
 
 export interface DownloadCallbacks {
@@ -68,10 +68,10 @@ export async function downloadDeck(
     return;
   }
   callbacks.onProgress(downloadedFraction(state, 0));
-  let failed = false;
+  const failures: Error[] = [];
   let fetched = 0;
   const fetchOne = limitAsync(async (file: string): Promise<void> => {
-    if (failed) {
+    if (failures.length > 0) {
       return;
     }
     try {
@@ -80,18 +80,18 @@ export async function downloadDeck(
       }
       await fetchDeckFile(file);
     } catch (error) {
-      failed = true;
-      throw error;
+      failures.push(error instanceof Error ? error : new Error(String(error)));
+      return;
     }
     fetched += 1;
-    if (!failed) {
+    if (failures.length === 0) {
       callbacks.onProgress(downloadedFraction(state, fetched));
     }
   }, PARALLEL_DOWNLOADS);
-  const results = await Promise.allSettled(state.missing.map(fetchOne));
-  const failure = results.find((result) => result.status === "rejected");
+  await Promise.all(state.missing.map(fetchOne));
+  const [failure] = failures;
   if (failure !== undefined) {
-    throw failure.reason;
+    throw failure;
   }
 }
 

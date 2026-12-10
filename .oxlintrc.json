@@ -59,7 +59,7 @@
           },
           {
             "from": "lib",
-            "name": ["Date", "Cache", "Request", "ReadonlySet"]
+            "name": ["Date", "Cache", "Request", "ReadonlySet", "Blob"]
           },
           {
             "from": "package",

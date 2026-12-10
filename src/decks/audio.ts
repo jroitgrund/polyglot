@@ -7,8 +7,13 @@ export interface AudioChannel {
   readonly stop: () => void;
 }
 
+interface Loading {
+  readonly kind: "loading";
+  readonly channel: AudioChannel;
+}
+
 type Current =
-  | { readonly kind: "loading"; readonly channel: AudioChannel }
+  | Loading
   | {
       readonly kind: "playing";
       readonly channel: AudioChannel;
@@ -39,21 +44,24 @@ export function openAudioChannel(info: DeckInfo): AudioChannel {
  */
 function start(channel: AudioChannel, info: DeckInfo, name: string): void {
   stopCurrent();
-  const loading: Current = { kind: "loading", channel };
+  const loading: Loading = { kind: "loading", channel };
   current = loading;
-  loadAudio(info, name)
-    .then(async (blob) => {
-      if (current !== loading) {
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      current = { kind: "playing", channel, audio, url };
-      await audio.play();
-    })
-    .catch((error: unknown) => {
-      console.warn(error);
-    });
+  void playWhenLoaded(loading, info, name);
+}
+
+async function playWhenLoaded(loading: Loading, info: DeckInfo, name: string): Promise<void> {
+  try {
+    const blob = await loadAudio(info, name);
+    if (current !== loading) {
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    current = { kind: "playing", channel: loading.channel, audio, url };
+    await audio.play();
+  } catch (error) {
+    console.warn(error);
+  }
 }
 
 function stopCurrent(): void {

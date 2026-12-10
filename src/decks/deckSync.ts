@@ -1,4 +1,4 @@
-import { isEqual, omit, omitBy } from "es-toolkit";
+import { isEqual, omit } from "es-toolkit";
 import { create } from "zustand";
 import type { Deck, DeckInfo } from "../core/deck.ts";
 import { type DeckDownload, planDeckSync } from "../core/deckSync.ts";
@@ -46,13 +46,13 @@ export async function readyDeck(deckId: string): Promise<Deck | undefined> {
     deckId,
     (current) => current.kind === "ready" || current.kind === "failed",
   );
-  return download?.kind === "ready" ? download.deck : undefined;
+  return download !== "removed" && download.kind === "ready" ? download.deck : undefined;
 }
 
 /** Waits until the download of each deck knows the files that the cache lacks. */
 export async function checkedDecks(deckIds: readonly string[]): Promise<void> {
   await Promise.all(
-    deckIds.map(async (deckId) => waitForDownload(deckId, (current) => current.kind !== "checking")),
+    deckIds.map((deckId) => waitForDownload(deckId, (current) => current.kind !== "checking")),
   );
 }
 
@@ -72,11 +72,11 @@ async function syncDecks(): Promise<void> {
   );
   useDeckStore.setState((state) => ({ downloads: omit(state.downloads, plan.remove) }));
   await deleteDeckFiles(new Set(plan.remove));
-  void Promise.all(plan.download.map(download));
+  void Promise.all(plan.download.map(startDownload));
 }
 
 /** Ends with a sync, which deletes the files if the user removed the deck during the download. */
-async function download(info: DeckInfo): Promise<void> {
+async function startDownload(info: DeckInfo): Promise<void> {
   setDownload(info.id, { kind: "checking" });
   setDownload(info.id, await downloadResult(info));
   scheduleSync();
@@ -108,7 +108,12 @@ async function parseOrThrow(info: DeckInfo): Promise<Deck> {
 /** A sync then starts the download again. */
 function forgetFailed(matches: (deckId: string) => boolean): void {
   useDeckStore.setState((state) => ({
-    downloads: omitBy(state.downloads, (current, deckId) => current.kind === "failed" && matches(deckId)),
+    downloads: omit(
+      state.downloads,
+      Object.keys(state.downloads).filter(
+        (deckId) => state.downloads[deckId]?.kind === "failed" && matches(deckId),
+      ),
+    ),
   }));
   scheduleSync();
 }
@@ -121,15 +126,14 @@ function addedIds(library: Library): readonly string[] {
   return addedDecks(library).map((added) => added.info.id);
 }
 
-/** Resolves with undefined when the user removes the deck. */
-async function waitForDownload(
+function waitForDownload(
   deckId: string,
   isDone: (download: DeckDownload) => boolean,
-): Promise<DeckDownload | undefined> {
+): Promise<DeckDownload | "removed"> {
   return new Promise((resolve) => {
     const check = (): boolean => {
       if (!isAdded(useAppStore.getState().decks, deckId)) {
-        resolve(undefined);
+        resolve("removed");
         return true;
       }
       const current = useDeckStore.getState().downloads[deckId];
