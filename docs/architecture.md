@@ -152,7 +152,8 @@ Prebuilt decks are not user state.
   bucket.
 - `node scripts/uploadDeck.ts <deck UUID>` uploads the folder to the bucket with
   `wrangler r2 object put`. A person runs it on their machine, signed in with `wrangler login`. CI
-  does not upload decks.
+  does not upload decks. It uploads `cards.csv` last, because the new `cards.csv` names the new
+  audio files, which must already be in the bucket.
 - The upload gives `cards.csv` the header `Cache-Control: no-cache`, because it changes in place. It
   gives each audio file `immutable` and a one-year `max-age`, because a new recording gets a new
   name.
@@ -269,13 +270,25 @@ already caches the deck files in `polyglot-decks`, and the two caches would get 
 
 ## Visual identity
 
-The favicon (`public/favicon.svg`) is a Rosetta stone slab with three rows of glyphs. Its colors
-are the start of the palette:
+`PRODUCT.md` holds the product facts for design work. The app is phone only, portrait. On a wide
+screen it shows the phone column in the center, with blurred pastel color on the sides.
 
-- slab: dusty blue `oklch(0.55 0.06 250)`, rim `oklch(0.66 0.06 250)`
-- glyphs: butter `oklch(0.93 0.06 90)`
+The look is the Rosetta stone: a card is one text in stacked bands (registers) on a lilac slab.
+The prompt band is white. The answer bands wipe in below it on reveal.
 
-The palette is muted and pastel. There is no PRODUCT.md or DESIGN.md yet.
+The palette is mostly neutral, with pastel color only where it carries state. `src/ui/tokens.css`
+holds it:
+
+- ground: near-white with a faint lilac tint, ink: near-black violet
+- lilac: the slab, the learning cards, the links
+- mint: "Remembered" and the known cards
+- coral: "Forgot" and errors
+
+Fonts are system font stacks only, with no webfonts: the system sans for the UI, the system serif
+(New York on iOS) for the card text.
+
+The favicon (`public/favicon.svg`) is a Rosetta stone slab, still in the older dusty blue and
+butter.
 
 ## Code structure
 
@@ -299,6 +312,12 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
   and passes the scheduler to the core.
 - React components, loaders and the store are the shell. They read input, call the core, save the
   result and render it. A component holds no domain logic.
+- `src/ui/` holds the presentational components: props in, JSX out, with no store, router, loader
+  or core call. Callbacks are props. The screens nest smaller parts (slab, band, rows, action bar),
+  so the styles change without the shell. Each component file imports its own plain CSS file, with
+  a class prefix per file.
+- `src/prototype/` renders every screen of `src/ui/` with dummy data at `/prototype`, as a
+  clickable flow. Only the dev server has this route.
 - Lint enforces the rule. In `src/core/`, it refuses imports of React, React Router, Zustand,
   `oidc-client-ts` and the shell modules, and the use of `Date.now`, `Math.random`, `fetch`,
   `localStorage`, `window` and the other browser globals. Lint cannot see `new Date()` with no

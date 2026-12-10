@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { limitAsync } from "es-toolkit";
+import { limitAsync, partition } from "es-toolkit";
 import { type Freshness, deckFile } from "../src/core/deckFiles.ts";
 
 const BUCKET = "polyglot-decks";
@@ -55,5 +55,11 @@ async function upload(id: string, name: string): Promise<void> {
   console.log(file.path);
 }
 
+// The new cards.csv names the new audio, so the audio must be in the bucket before it.
+const [audio, cards] = partition(
+  await readdir(folder),
+  (name) => deckFile(deckId, name).freshness === "immutable",
+);
 const uploadLimited = limitAsync(upload, PARALLEL_UPLOADS);
-await Promise.all((await readdir(folder)).map((name) => uploadLimited(deckId, name)));
+await Promise.all(audio.map((name) => uploadLimited(deckId, name)));
+await Promise.all(cards.map((name) => uploadLimited(deckId, name)));
