@@ -34,28 +34,33 @@ The app runs entirely in the browser. Later it also installs as a PWA.
 | Lint                | Oxlint, with type-aware rules through `oxlint-tsgolint`  |
 | Format              | oxfmt                                                    |
 | Tests               | Vitest                                                   |
-| Auth                | `@azure/msal-browser`, browser-only OIDC, Google only    |
+| Auth                | Browser-only OIDC, Google only (library not decided)     |
 | Storage             | Google Drive `appDataFolder`                             |
 | Hosting             | Cloudflare Workers static assets (no Worker code)        |
 | CI/CD               | GitHub Actions                                           |
 
 ## Auth
 
-The app signs users in with `@azure/msal-browser`, configured as a generic OIDC client:
-
-- `protocolMode: "OIDC"`
-- authority and `knownAuthorities`: `https://accounts.google.com`
-- scopes: `openid`, `email`, `profile`, `https://www.googleapis.com/auth/drive.appdata`
+The app signs users in with Google OIDC, with the scopes `openid`, `email`, `profile` and
+`https://www.googleapis.com/auth/drive.appdata`.
 
 Google is the only identity provider.
 
 The whole app is behind sign-in. A signed-out user sees only a sign-in page with a "Sign in with
 Google" button. No other page renders until the user is signed in.
 
-The flow is authorization code with PKCE, in the browser. Google's token endpoint can require
-`client_secret` for a "Web application" OAuth client, even with PKCE. If it does, the app sends the
+The flow is authorization code with PKCE, in the browser. Google's token endpoint requires
+`client_secret` for the "Web application" OAuth client, even with PKCE, so the app must send the
 secret from the browser. That secret is then public by design: it lives in committed config, not
 in a GitHub secret.
+
+msal-browser has no option to send `client_secret`. Its `extraParameters` adds the secret to the
+token request, but also to the authorize URL, and Google refuses `client_secret` there. So
+msal-browser cannot complete sign-in with this client, and the auth library is not decided.
+
+The OAuth client accepts the redirect URIs `http://localhost:5173/` and
+`https://polyglot.jroitgrund.workers.dev/`. Google matches redirect URIs exactly, so each must end
+with `/`.
 
 The OAuth client lives in the Google Cloud project `polyglot-517310`. Its client ID is public and
 is hardcoded in the app: `376693674625-7bk9s8b55hk5rl47sku769ecg78vdaja.apps.googleusercontent.com`.
