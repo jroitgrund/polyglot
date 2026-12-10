@@ -23,7 +23,10 @@ export function ReviewPage() {
   return card === undefined ? (
     <DonePage info={info} deck={deck} progress={progress} now={now} />
   ) : (
+    // A new card mounts a new page, with its own audio channel: the cleanup of the old card cannot
+    // stop the audio of the new card.
     <CardPage
+      key={card.id}
       info={info}
       scheduler={scheduler}
       card={card}

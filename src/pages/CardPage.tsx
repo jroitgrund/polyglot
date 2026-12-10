@@ -4,7 +4,7 @@ import type { Card, DeckInfo } from "../core/deck.ts";
 import { autoplayAudio, cardFace } from "../core/face.ts";
 import type { Grade, Scheduler } from "../core/fsrs.ts";
 import { answer } from "../core/session.ts";
-import { playDeckAudio } from "../decks/audio.ts";
+import { type AudioChannel, openAudioChannel } from "../decks/audio.ts";
 import { updateProgress } from "../store.ts";
 import { ReviewScreen } from "../ui/ReviewScreen.tsx";
 
@@ -24,12 +24,14 @@ export function CardPage({
   const [revealed, setRevealed] = useState(false);
   const face = useMemo(() => cardFace(info, card), [info, card]);
   const audio = autoplayAudio(face, revealed);
+  const channel = useMemo(() => openAudioChannel(info), [info]);
+  useEffect(() => channel.stop, [channel]);
   useEffect(() => {
     if (audio !== null) {
-      play(info, audio);
+      channel.play(audio);
     }
-  }, [info, audio]);
-  const handlers = useCardHandlers(info, scheduler, card, setRevealed);
+  }, [channel, audio]);
+  const handlers = useCardHandlers(info, scheduler, card, channel, setRevealed);
   return (
     <ReviewScreen
       face={face}
@@ -50,6 +52,7 @@ function useCardHandlers(
   info: DeckInfo,
   scheduler: Scheduler,
   card: Card,
+  channel: AudioChannel,
   setRevealed: (revealed: boolean) => void,
 ) {
   const navigate = useNavigate();
@@ -64,7 +67,7 @@ function useCardHandlers(
       },
       play: () => {
         if (card.row.audio !== null) {
-          play(info, card.row.audio);
+          channel.play(card.row.audio);
         }
       },
       reveal: () => {
@@ -77,12 +80,5 @@ function useCardHandlers(
         grade("remembered");
       },
     };
-  }, [navigate, info, scheduler, card, setRevealed]);
-}
-
-/** A browser can refuse to play audio before the user touches the page. The replay button works. */
-function play(info: DeckInfo, name: string): void {
-  playDeckAudio(info, name).catch((error: unknown) => {
-    console.warn(error);
-  });
+  }, [navigate, info, scheduler, card, channel, setRevealed]);
 }

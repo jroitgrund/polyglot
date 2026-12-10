@@ -286,6 +286,10 @@ The app shows one deck at a time. Each deck has its own daily session.
 - A card that fails often gets no special handling.
 - Audio plays when its side shows, with a replay button. A `read` or `listen` card plays it with
   the prompt, a `say` card at the reveal.
+- One recording plays at a time. The audio stops when the next card shows or the review closes:
+  each card opens its own channel (`openAudioChannel` in `src/decks/audio.ts`), and the cleanup of
+  a card stops only the audio of its channel. A recording that loads after a newer play started
+  does not play.
 - A card is known when FSRS schedules it 21 days or more ahead, as a "mature" card in Anki. A card
   that the user answered and that is not known is learning.
 - The forecast counts the cards whose due date falls on each of the next 7 days.
