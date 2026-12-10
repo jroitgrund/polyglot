@@ -66,8 +66,10 @@ All user state lives in the Drive `appDataFolder` of the signed-in user. This is
 that only this app can read and write. The scope `drive.appdata` gives access to it and to nothing
 else in the user's Drive.
 
-A small storage module reads all state from `appDataFolder` and saves all state to it. This module
-is the only code that calls the Drive API. The Zustand store loads from it and saves through it.
+The storage module `src/storage/drive.ts` reads all state from `appDataFolder` and saves all state
+to it. It is the only code that calls the Drive API. `src/storage/appData.ts` holds the Zod schema,
+the file name and the default data. The Zustand store loads from the storage module and saves
+through it.
 
 All app data is one JSON file in `appDataFolder`. Its name is the constant `polyglot-data`.
 
