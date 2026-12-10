@@ -37,10 +37,15 @@ export async function saveAppData(data: AppData): Promise<void> {
   });
 }
 
+/**
+ * Two devices at first start can each create a file. Every device reads and writes the oldest
+ * one, so the data never switches between files.
+ */
 async function findAppDataFile(): Promise<string | undefined> {
   const query = new URLSearchParams({
     spaces: "appDataFolder",
     q: `name = '${APP_DATA_FILE_NAME}'`,
+    orderBy: "createdTime",
     fields: "files(id)",
   });
   const response = await driveFetch(`${FILES_URL}?${query.toString()}`, {});
