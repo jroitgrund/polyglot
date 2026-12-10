@@ -1,5 +1,5 @@
-import type { CardFace } from "../core/face.ts";
-import type { Languages } from "../core/deck.ts";
+import type { Card, CardKind, DeckInfo, Languages, Row } from "../core/deck.ts";
+import { type CardFace, cardFace } from "../core/face.ts";
 import type { SessionResult } from "../core/overview.ts";
 import type { AvailableDeck, ForecastDay, MyDeck } from "../ui/types.ts";
 
@@ -64,40 +64,44 @@ export const forecast: readonly ForecastDay[] = [
   { label: "Wed", due: 12 },
 ];
 
-const tea = {
-  native: { text: "I'd like a mint tea, please.", note: "at a café" },
-  foreign: { text: "3afak, bghit atay b na3na3.", note: "3afak: please. Na3na3: mint." },
-  audio: "tea.m4a",
+const darijaInfo: DeckInfo = {
+  id: darijaDeck.id,
+  name: darijaDeck.name,
+  description: "Moroccan Arabic for cafés, markets, taxis and small talk.",
+  languages: darija,
+  cardCount: 523,
 };
 
-const price = {
-  native: { text: "How much is it?", note: null },
-  foreign: { text: "Bshal hada?", note: "Hada: this one. Point at the thing." },
-  audio: "price.m4a",
-};
+function fixtureCard(kind: CardKind, row: Omit<Row, "cards">): Card {
+  return { id: `${row.id}/${kind}`, kind, row: { ...row, cards: [kind] } };
+}
 
-const noProblem = {
-  native: { text: "No problem.", note: null },
-  foreign: { text: "Mashi mushkil.", note: null },
-  audio: "no-problem.m4a",
-};
-
-export const cards: readonly CardFace[] = [
-  {
-    instruction: "Say it in Darija",
-    prompt: { native: tea.native, foreign: null, audio: null },
-    answer: tea,
-  },
-  {
-    instruction: "What does it mean?",
-    prompt: { native: null, foreign: price.foreign, audio: price.audio },
-    answer: price,
-  },
-  {
-    instruction: "Listen. What does it mean?",
-    prompt: { native: null, foreign: null, audio: noProblem.audio },
-    answer: noProblem,
-  },
+const cards: readonly Card[] = [
+  fixtureCard("say", {
+    id: "tea",
+    native: { text: "I'd like a mint tea, please.", note: "at a café" },
+    foreign: { text: "3afak, bghit atay b na3na3.", note: "3afak: please. Na3na3: mint." },
+    audio: "tea.m4a",
+  }),
+  fixtureCard("read", {
+    id: "price",
+    native: { text: "How much is it?", note: null },
+    foreign: { text: "Bshal hada?", note: "Hada: this one. Point at the thing." },
+    audio: "price.m4a",
+  }),
+  fixtureCard("listen", {
+    id: "no-problem",
+    native: { text: "No problem.", note: null },
+    foreign: { text: "Mashi mushkil.", note: null },
+    audio: "no-problem.m4a",
+  }),
 ];
+
+/** The face of each card, before and after the reveal. */
+export const faces: readonly { readonly prompt: CardFace; readonly revealed: CardFace }[] =
+  cards.map((card) => ({
+    prompt: cardFace(darijaInfo, card, false),
+    revealed: cardFace(darijaInfo, card, true),
+  }));
 
 export const sessionResult: SessionResult = { reviewed: 37, forgotten: 6 };

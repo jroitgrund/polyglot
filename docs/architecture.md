@@ -378,7 +378,7 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 | `fsrs.ts`      | The ts-fsrs configuration, and the memory state of a card.                      |
 | `progress.ts`  | The review state of a deck, saved to Drive, with its Zod schema.                |
 | `session.ts`   | The session: which card shows next, what an answer changes, the "more" buttons. |
-| `face.ts`      | What each card shows before and after the reveal.                               |
+| `face.ts`      | The bands and the audio of a card, before and after the reveal.                 |
 | `catalog.ts`   | The list of decks, with their metadata and card count.                          |
 | `deckFiles.ts` | The files of a deck, and the files that the cache does not have.                |
 | `library.ts`   | The added decks: add, remove, update the review state of one deck.              |

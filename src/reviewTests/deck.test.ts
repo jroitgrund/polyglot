@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { DeckInfo } from "../core/deck.ts";
 import { parseDeck } from "../core/deck.ts";
-import { autoplayAudio, cardFace } from "../core/face.ts";
+import { cardFace } from "../core/face.ts";
 import { DECK_ID, HEADER, deckOf, defined, ids, loadDeck, rowId } from "./simulation.ts";
 
 describe("deck", () => {
@@ -68,44 +68,55 @@ const deck = loadDeck(
 const native = { text: "hello", note: "greeting" };
 const foreign = { text: "salam", note: "polite" };
 const audio = `${rowId(0)}-abc.m4a`;
-const all = { native, foreign, audio };
+const nativeBand = { kind: "native", text: native } as const;
+const foreignBand = { kind: "foreign", text: foreign, playable: true } as const;
 
 describe("card face", () => {
-  test("read prompts with the foreign side and its audio", () => {
-    expect(cardFace(info, defined(deck.cards[0]))).toEqual({
+  test("read prompts with the foreign side, and plays its audio with the prompt", () => {
+    const card = defined(deck.cards[0]);
+    expect(cardFace(info, card, false)).toEqual({
       instruction: "What does it mean?",
-      prompt: { native: null, foreign, audio },
-      answer: all,
+      prompt: [foreignBand],
+      answer: [],
+      audio,
+      autoplay: audio,
+    });
+    expect(cardFace(info, card, true)).toMatchObject({
+      prompt: [foreignBand],
+      answer: [nativeBand],
+      autoplay: null,
     });
   });
 
-  test("listen prompts with the audio only", () => {
-    expect(cardFace(info, defined(deck.cards[1]))).toEqual({
+  test("listen prompts with the audio only, then shows the foreign text with the audio", () => {
+    const card = defined(deck.cards[1]);
+    expect(cardFace(info, card, false)).toEqual({
       instruction: "Listen. What does it mean?",
-      prompt: { native: null, foreign: null, audio },
-      answer: all,
+      prompt: [{ kind: "audio" }],
+      answer: [],
+      audio,
+      autoplay: audio,
+    });
+    expect(cardFace(info, card, true)).toMatchObject({
+      prompt: [foreignBand],
+      answer: [nativeBand],
+      autoplay: null,
     });
   });
 
-  test("say prompts with the native side, in the language of the deck", () => {
-    expect(cardFace(info, defined(deck.cards[2]))).toEqual({
+  test("say prompts with the native side, and plays the audio at the reveal", () => {
+    const card = defined(deck.cards[2]);
+    expect(cardFace(info, card, false)).toEqual({
       instruction: "Say it in Darija",
-      prompt: { native, foreign: null, audio: null },
-      answer: all,
+      prompt: [nativeBand],
+      answer: [],
+      audio,
+      autoplay: null,
     });
-  });
-});
-
-describe("autoplay", () => {
-  test.each([
-    ["read", 0, audio, null],
-    ["listen", 1, audio, null],
-    ["say", 2, null, audio],
-  ])("%s plays the audio once, when its side shows", (_, index, beforeReveal, afterReveal) => {
-    const face = cardFace(info, defined(deck.cards[index]));
-    expect([autoplayAudio(face, false), autoplayAudio(face, true)]).toEqual([
-      beforeReveal,
-      afterReveal,
-    ]);
+    expect(cardFace(info, card, true)).toMatchObject({
+      prompt: [nativeBand],
+      answer: [foreignBand],
+      autoplay: audio,
+    });
   });
 });

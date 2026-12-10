@@ -9,7 +9,7 @@ import { OtherTabScreen } from "../ui/StatusScreens.tsx";
 import type { DeckListMode, MyDeck } from "../ui/types.ts";
 import {
   availableDecks,
-  cards,
+  faces,
   darijaDeck,
   forecast,
   levantine,
@@ -120,10 +120,10 @@ function PrototypeDeckList({
 }
 
 function PrototypeReview({ nav }: Readonly<{ nav: Nav }>) {
-  const face = cards[nav.card];
+  const face = faces[nav.card];
   return face === undefined ? undefined : (
     <ReviewScreen
-      face={face}
+      face={nav.revealed ? face.revealed : face.prompt}
       languages={darijaDeck.languages}
       revealed={nav.revealed}
       done={nav.card + 14}
@@ -195,7 +195,7 @@ function useNav(): Nav {
         go(`s=review&card=${String(card)}&revealed=1`);
       },
       answer: () => {
-        go(card + 1 < cards.length ? `s=review&card=${String(card + 1)}` : "s=done");
+        go(card + 1 < faces.length ? `s=review&card=${String(card + 1)}` : "s=done");
       },
     }),
     [go, card, revealed, deckList],

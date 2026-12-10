@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Card, DeckInfo } from "../core/deck.ts";
-import { autoplayAudio, cardFace } from "../core/face.ts";
+import { cardFace } from "../core/face.ts";
 import type { Grade, Scheduler } from "../core/fsrs.ts";
 import { answer } from "../core/session.ts";
 import { type AudioChannel, openAudioChannel } from "../decks/audio.ts";
@@ -22,8 +22,8 @@ export function CardPage({
   total: number;
 }>) {
   const [revealed, setRevealed] = useState(false);
-  const face = useMemo(() => cardFace(info, card), [info, card]);
-  const audio = autoplayAudio(face, revealed);
+  const face = useMemo(() => cardFace(info, card, revealed), [info, card, revealed]);
+  const audio = face.autoplay;
   const channel = useMemo(() => openAudioChannel(info), [info]);
   useEffect(() => channel.stop, [channel]);
   useEffect(() => {
@@ -31,7 +31,7 @@ export function CardPage({
       channel.play(audio);
     }
   }, [channel, audio]);
-  const handlers = useCardHandlers(info, scheduler, card, channel, setRevealed);
+  const handlers = useCardHandlers(info, scheduler, card, face.audio, channel, setRevealed);
   return (
     <ReviewScreen
       face={face}
@@ -52,6 +52,7 @@ function useCardHandlers(
   info: DeckInfo,
   scheduler: Scheduler,
   card: Card,
+  audio: string | null,
   channel: AudioChannel,
   setRevealed: (revealed: boolean) => void,
 ) {
@@ -66,8 +67,8 @@ function useCardHandlers(
         void navigate("/");
       },
       play: () => {
-        if (card.row.audio !== null) {
-          channel.play(card.row.audio);
+        if (audio !== null) {
+          channel.play(audio);
         }
       },
       reveal: () => {
@@ -80,5 +81,5 @@ function useCardHandlers(
         grade("remembered");
       },
     };
-  }, [navigate, info, scheduler, card, channel, setRevealed]);
+  }, [navigate, info, scheduler, card, audio, channel, setRevealed]);
 }

@@ -1,21 +1,10 @@
 import { type CSSProperties, useMemo } from "react";
-import type { CardFace, Shown } from "../core/face.ts";
+import type { Band as CardBand, CardFace } from "../core/face.ts";
 import "./screens.css";
 import { ActionBar, Button, CloseButton, TopBar } from "./controls.tsx";
 import { Content, Screen } from "./screens.tsx";
 import { Band, BandText, PlayButton, Slab } from "./Slab.tsx";
 import type { Languages } from "../core/deck.ts";
-
-type BandKind = "native" | "foreign" | "audio";
-
-/** The audio shows in the foreign band, or alone when the foreign text does not show. */
-function bandKinds(shown: Shown): readonly BandKind[] {
-  return [
-    ...(shown.native === null ? [] : (["native"] as const)),
-    ...(shown.foreign === null ? [] : (["foreign"] as const)),
-    ...(shown.audio !== null && shown.foreign === null ? (["audio"] as const) : []),
-  ];
-}
 
 export function ReviewScreen({
   face,
@@ -49,7 +38,7 @@ export function ReviewScreen({
       <SessionProgress done={done} total={total} />
       <Content>
         <h1 className="scr-instruction">{face.instruction}</h1>
-        <CardSlab face={face} languages={languages} revealed={revealed} onPlay={onPlay} />
+        <CardSlab face={face} languages={languages} onPlay={onPlay} />
       </Content>
       <AnswerActions
         revealed={revealed}
@@ -108,81 +97,46 @@ function SessionProgress({ done, total }: Readonly<{ done: number; total: number
 export function CardSlab({
   face,
   languages,
-  revealed,
   onPlay,
-}: Readonly<{ face: CardFace; languages: Languages; revealed: boolean; onPlay: () => void }>) {
-  // After the reveal, the foreign text joins the audio of a listen prompt in one band.
-  const prompt = useMemo(
-    () =>
-      revealed && face.prompt.foreign === null && face.prompt.audio !== null
-        ? { ...face.prompt, foreign: face.answer.foreign }
-        : face.prompt,
-    [face, revealed],
-  );
-  const promptKinds = bandKinds(prompt);
-  const answerKinds = bandKinds(face.answer).filter((kind) => !promptKinds.includes(kind));
-  // The play button shows once: the prompt keeps it after the reveal.
-  const answer = useMemo(
-    () => (face.prompt.audio === null ? face.answer : { ...face.answer, audio: null }),
-    [face],
-  );
+}: Readonly<{ face: CardFace; languages: Languages; onPlay: () => void }>) {
   return (
     <Slab>
-      {promptKinds.map((kind) => (
-        <ShownBand
-          key={kind}
-          kind={kind}
-          shown={prompt}
-          languages={languages}
-          onPlay={onPlay}
-          lit
-        />
+      {face.prompt.map((band) => (
+        <ShownBand key={band.kind} band={band} languages={languages} onPlay={onPlay} lit />
       ))}
-      {revealed
-        ? answerKinds.map((kind) => (
-            <ShownBand
-              key={kind}
-              kind={kind}
-              shown={answer}
-              languages={languages}
-              onPlay={onPlay}
-              revealed
-            />
-          ))
-        : undefined}
+      {face.answer.map((band) => (
+        <ShownBand key={band.kind} band={band} languages={languages} onPlay={onPlay} revealed />
+      ))}
     </Slab>
   );
 }
 
 function ShownBand({
-  kind,
-  shown,
+  band,
   languages,
   onPlay,
   lit = false,
   revealed = false,
 }: Readonly<{
-  kind: BandKind;
-  shown: Shown;
+  band: CardBand;
   languages: Languages;
   onPlay: () => void;
   lit?: boolean;
   revealed?: boolean;
 }>) {
-  const text = kind === "native" ? shown.native : shown.foreign;
   return (
     <Band
-      label={kind === "native" ? languages.native : languages.foreign}
+      label={band.kind === "native" ? languages.native : languages.foreign}
       lit={lit}
       revealed={revealed}
     >
-      {kind === "audio" || text === null ? (
+      {band.kind === "audio" ? (
         <PlayButton onPlay={onPlay} large />
       ) : (
         <BandText
-          text={text.text}
-          note={text.note}
-          {...(kind === "foreign" && shown.audio !== null ? { onPlay } : {})}
+          text={band.text.text}
+          note={band.text.note}
+          {...(band.kind === "foreign" && band.playable ? { onPlay } : {})}
         />
       )}
     </Band>
