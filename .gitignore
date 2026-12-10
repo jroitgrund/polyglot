@@ -29,3 +29,6 @@ dist-ssr
 !.dev.vars.example
 .env*
 !.env.example
+
+# actions for the user, local only
+UP-TO-YOU.md
