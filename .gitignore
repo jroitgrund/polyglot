@@ -32,3 +32,6 @@ dist-ssr
 
 # actions for the user, local only
 UP-TO-YOU.md
+
+# agent-browser profile with the signed-in Google session, local only
+.agent-browser-profile

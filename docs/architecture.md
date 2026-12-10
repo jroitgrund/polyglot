@@ -170,6 +170,11 @@ The palette is muted and pastel. There is no PRODUCT.md or DESIGN.md yet.
   `export PATH="$HOME/.local/share/fnm/node-versions/v26.15.0/installation/bin:$PATH"`.
 - Scripts: `pnpm dev`, `pnpm build`, `pnpm lint` (includes the type check), `pnpm fmt`,
   `pnpm fmt:check`, `pnpm test`. CI runs the same scripts.
-- Check each visible change in a browser with
-  `npx agent-browser --args "--no-sandbox,--disable-gpu" <cmd>`.
+- Check each visible change in a browser with agent-browser. It uses the persistent profile
+  `.agent-browser-profile/` (git ignores it), which holds the user's Google session:
+  - Once, the user signs in to Google in a headed browser:
+    `npx agent-browser --headed --profile "$PWD/.agent-browser-profile" --args "--no-sandbox,--disable-gpu" open http://localhost:5173/`.
+  - Then Claude tests as the user in a headless browser with the same profile:
+    `npx agent-browser --profile "$PWD/.agent-browser-profile" --args "--no-sandbox,--disable-gpu" <cmd>`.
+  - Run `npx agent-browser close --all` before a switch between headed and headless.
 - The dev server runs on `http://localhost:5173`. The Google OAuth client accepts this origin.
