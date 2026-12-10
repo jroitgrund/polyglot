@@ -2,12 +2,6 @@
 
 Planned work that is not done. Remove an item in the commit that completes it.
 
-## Setup
-
-- [ ] Create a Cloudflare API token (Workers Scripts: Edit) and store it as
-      `CLOUDFLARE_API_TOKEN` in the `production` environment.
-- [ ] Check that the first deploy from `main` succeeds.
-
 ## Features
 
 - [ ] Google sign-in with `@azure/msal-browser`. First check that msal-browser works with Google's
