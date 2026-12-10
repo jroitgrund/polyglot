@@ -1,25 +1,32 @@
 import { compact, uniq } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import { DECKS } from "../core/catalog.ts";
-import { deckFiles, downloadState, downloadedFraction, isDeckFile } from "../core/deckFiles.ts";
+import {
+  CARDS_FILE,
+  deckFilePath,
+  deckFileUrl,
+  deckFiles,
+  downloadState,
+  downloadedFraction,
+  isDeckFile,
+} from "../core/deckFiles.ts";
 import { defined, loadDeck } from "./simulation.ts";
 
-const csvByPath = import.meta.glob<string>("../../decks/*/cards.csv", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
-function deckCsv(id: string): string {
-  const csv = csvByPath[`../../decks/${id}/cards.csv`];
-  if (csv === undefined) {
-    throw new Error(`Deck ${id} has no cards.csv in the repo.`);
+async function fetchDeckCsv(id: string): Promise<string> {
+  const url = deckFileUrl(deckFilePath(id, CARDS_FILE));
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`${url}: HTTP ${String(response.status)}`);
   }
-  return csv;
+  return response.text();
 }
 
+const csvById = new Map(
+  await Promise.all(DECKS.map(async (info) => [info.id, await fetchDeckCsv(info.id)] as const)),
+);
+
 describe.each(DECKS)("deck $name", ({ id, cardCount }) => {
-  const deck = loadDeck(deckCsv(id));
+  const deck = loadDeck(defined(csvById.get(id)));
   const files = deckFiles(id, deck);
 
   test("has the card count of the catalog", () => {

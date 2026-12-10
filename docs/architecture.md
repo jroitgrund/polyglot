@@ -152,12 +152,11 @@ Prebuilt decks are not user state.
 
 - Every deck and its audio live in the R2 bucket `polyglot-decks`. The app reads them from its
   public `r2.dev` URL, https://pub-8730d4e87a6d4b5cbafad9ecfff80d3c.r2.dev, so the bucket has a
-  CORS rule for the app origins.
+  CORS rule for the app origins. `src/core/deckFiles.ts` holds the URL.
 - `src/core/catalog.ts` holds the list of decks: the UUID and the metadata of each deck. Each deck
   is a folder `<deck UUID>/` in the bucket, with `cards.csv` and the audio files.
-- Decks are written directly in the [format](#format) below. The repo holds each deck in
-  `decks/<deck UUID>/`. Git keeps `cards.csv`, and ignores the audio files, which live only in the
-  bucket.
+- Decks are written directly in the [format](#format) below, in `decks/<deck UUID>/` on the
+  machine of a person. Git ignores `decks/`: the deck files live only in the bucket.
 - `node scripts/uploadDeck.ts <deck UUID>` uploads the folder to the bucket with
   `wrangler r2 object put`. A person runs it on their machine, signed in with `wrangler login`. CI
   does not upload decks.
@@ -375,8 +374,8 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 
 The tests in `src/reviewTests/` test the core as one pipeline, with no mocks: they parse a deck
 from CSV text, answer sessions with the real scheduler over simulated days, and save and load the
-progress through the Drive format between days. `decks.test.ts` parses each deck of the catalog
-from `decks/`. There are no unit tests of smaller parts.
+progress through the Drive format between days. `decks.test.ts` fetches the `cards.csv` of each
+deck of the catalog from the bucket, and parses it. There are no unit tests of smaller parts.
 
 ## Strictness and style
 

@@ -5,13 +5,13 @@ import {
   CARDS_FILE,
   type DownloadState,
   deckFilePath,
+  deckFileUrl,
   deckFiles,
   downloadState,
   isDeckFile,
   downloadedFraction,
 } from "../core/deckFiles.ts";
 
-const DECKS_URL = "https://pub-8730d4e87a6d4b5cbafad9ecfff80d3c.r2.dev/";
 const CACHE_NAME = "polyglot-decks";
 const PARALLEL_DOWNLOADS = 6;
 
@@ -63,7 +63,7 @@ export async function downloadDeck(
 /** A deck file never changes at its URL, so the cache serves it forever once it has it. */
 async function fetchDeckFile(path: string): Promise<Response> {
   const cache = await caches.open(CACHE_NAME);
-  const url = new URL(path, DECKS_URL).href;
+  const url = deckFileUrl(path);
   const cached = await cache.match(url);
   if (cached !== undefined) {
     return cached;

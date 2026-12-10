@@ -3,6 +3,8 @@ import type { Deck } from "./deck.ts";
 
 export const CARDS_FILE = "cards.csv";
 
+const DECKS_URL = "https://pub-8730d4e87a6d4b5cbafad9ecfff80d3c.r2.dev/";
+
 export type DownloadState =
   | { readonly kind: "downloaded" }
   | {
@@ -14,6 +16,11 @@ export type DownloadState =
 /** The path of a deck file, relative to the root of the deck bucket. */
 export function deckFilePath(deckId: string, name: string): string {
   return `${deckId}/${name}`;
+}
+
+/** The URL of a deck file in the deck bucket. */
+export function deckFileUrl(path: string): string {
+  return new URL(path, DECKS_URL).href;
 }
 
 /** Whether a path, relative to the root of the deck bucket, is a file of the deck. */
