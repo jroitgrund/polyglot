@@ -1,5 +1,6 @@
 import { isEqual } from "es-toolkit";
 import { z } from "zod";
+import { mergePressedButtons, pressedButtonsSchema } from "../core/hints.ts";
 import { librarySchema, mergeLibrary } from "../core/library.ts";
 
 export const APP_DATA_FILE_NAME = "polyglot-data";
@@ -10,6 +11,8 @@ const appDataSchema = z
   .object({
     version: z.literal(APP_DATA_VERSION),
     decks: librarySchema,
+    // Data that a build with no hints wrote has no list.
+    pressedButtons: pressedButtonsSchema.default([]),
   })
   .readonly();
 
@@ -17,7 +20,11 @@ const versionSchema = z.object({ version: z.int() });
 
 export type AppData = z.infer<typeof appDataSchema>;
 
-export const DEFAULT_APP_DATA: AppData = { version: APP_DATA_VERSION, decks: {} };
+export const DEFAULT_APP_DATA: AppData = {
+  version: APP_DATA_VERSION,
+  decks: {},
+  pressedButtons: [],
+};
 
 /**
  * - data: the text parses.
@@ -70,7 +77,11 @@ export function serializeAppData(data: AppData): string {
 }
 
 export function mergeAppData(a: AppData, b: AppData): AppData {
-  return { version: APP_DATA_VERSION, decks: mergeLibrary(a.decks, b.decks) };
+  return {
+    version: APP_DATA_VERSION,
+    decks: mergeLibrary(a.decks, b.decks),
+    pressedButtons: mergePressedButtons(a.pressedButtons, b.pressedButtons),
+  };
 }
 
 function parseJson(text: string): unknown {

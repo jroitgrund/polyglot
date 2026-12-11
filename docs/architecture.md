@@ -169,8 +169,10 @@ Sync between devices:
 - A Drive file of a newer version stops the sync, and the sync writes nothing. The app then works
   from the local copy, with no sync, until a reload gets the newer build.
 
-The data is `{ version: 2, decks }`. `decks` holds an entry for each deck that the user added or
-removed, by deck UUID: `{ addedAt, progress }` or `{ removedAt }`.
+The data is `{ version: 2, decks, pressedButtons }`. `decks` holds an entry for each deck that the
+user added or removed, by deck UUID: `{ addedAt, progress }` or `{ removedAt }`. `pressedButtons`
+holds the review buttons that the user pressed at least once (see [Review](#review)). Data with no
+`pressedButtons` parses as an empty list.
 
 ### Merge
 
@@ -190,6 +192,8 @@ number of times, and all devices converge to the same data. The rules:
   if both devices tapped "More new cards" on the same day, the merge keeps one of the two taps.
 - `ahead` and `forgotten` are card sets: sorted lists with no duplicates (`cardSet`). Two devices
   that hold the same set then hold the same list.
+- `pressedButtons`: the union, sorted. So a hint never shows again after the user pressed its
+  button on one device.
 - Times come from the device clocks. A device with a wrong clock can win a card that it must lose.
 
 Prebuilt decks are not user state.
@@ -342,6 +346,10 @@ The app shows one deck at a time. Each deck has its own daily session.
   that the user answered and that is not known is learning.
 - The forecast counts the cards whose due date falls on each of the next 7 days.
 - "Done for today" counts the cards answered today, and the cards that got a "Forgot" today.
+- Each of "Show answer", "Forgot" and "Remembered" shows a hint above it, with an arrow, until
+  the user presses it for the first time. The review data cannot tell this, because a "Forgot" on
+  a new card leaves no trace in its memory state, and `forgotten` resets each day. So the user data
+  records the pressed buttons (`pressedButtons`).
 - The app has no settings.
 
 ## PWA
@@ -473,6 +481,7 @@ everything that a UI needs, so a UI of another kind (for example a CLI) can use 
 | `library.ts`   | The added decks: add, remove, update the review state of one deck, merge.       |
 | `deckSync.ts`  | The download of an added deck, and the steps that bring the cache to the decks. |
 | `overview.ts`  | The card counts of a deck, the cards left today, the forecast, the day result.  |
+| `hints.ts`     | The review buttons that show a hint, and the buttons that the user pressed.     |
 
 - Each core function is pure: data in, data out. The core reads no clock, no randomness, no
   storage and no network. The caller passes the time.

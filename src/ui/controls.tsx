@@ -35,11 +35,14 @@ export function Button({
   variant,
   onClick,
   disabled = false,
+  describedBy,
   children,
 }: Readonly<{
   variant: ButtonVariant;
   onClick: () => void;
   disabled?: boolean;
+  /** The ID of the text that explains the button. */
+  describedBy?: string | undefined;
   children: ReactNode;
 }>) {
   return (
@@ -47,6 +50,7 @@ export function Button({
       type="button"
       className={`ctl-button ctl-${variant}`}
       disabled={disabled}
+      aria-describedby={describedBy}
       onClick={onClick}
     >
       {children}

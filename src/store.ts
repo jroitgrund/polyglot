@@ -1,6 +1,7 @@
 import { isEqual } from "es-toolkit";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { type HintedButton, press } from "./core/hints.ts";
 import * as library from "./core/library.ts";
 import { errorMessage } from "./errors.ts";
 import type { DeckProgress } from "./core/progress.ts";
@@ -67,4 +68,12 @@ export function addDeck(deckId: string): void {
 /** The deck sync then deletes the files of the deck. */
 export function removeDeck(deckId: string): void {
   useAppStore.setState((data) => ({ decks: library.removeDeck(data.decks, deckId, new Date()) }));
+}
+
+/** Each change starts a sync, so a button that the user already pressed changes nothing. */
+export function pressButton(button: HintedButton): void {
+  const { pressedButtons } = useAppStore.getState();
+  if (!pressedButtons.includes(button)) {
+    useAppStore.setState({ pressedButtons: press(pressedButtons, button) });
+  }
 }

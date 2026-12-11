@@ -1,5 +1,6 @@
 import type { Card, CardKind, DeckInfo, Languages, Row } from "../core/deck.ts";
 import { type CardFace, cardFace } from "../core/face.ts";
+import { HINTED_BUTTONS, hintsOf } from "../core/hints.ts";
 import type { SessionResult } from "../core/overview.ts";
 import type { AvailableDeck, ForecastDay, MyDeck } from "../ui/types.ts";
 
@@ -105,3 +106,7 @@ export const faces: readonly { readonly prompt: CardFace; readonly revealed: Car
   }));
 
 export const sessionResult: SessionResult = { reviewed: 37, forgotten: 6 };
+
+/** The hints of a user who never pressed a review button, and of a user who pressed them all. */
+export const firstTimeHints = hintsOf([]);
+export const noHints = hintsOf(HINTED_BUTTONS);

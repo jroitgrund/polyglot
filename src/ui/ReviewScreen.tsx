@@ -1,7 +1,9 @@
 import { type CSSProperties, useMemo } from "react";
 import type { Band as CardBand, CardFace } from "../core/face.ts";
 import "./screens.css";
-import { ActionBar, Button, CloseButton, TopBar } from "./controls.tsx";
+import type { Hints } from "../core/hints.ts";
+import { ActionBar, CloseButton, TopBar } from "./controls.tsx";
+import { HintedButton } from "./Hint.tsx";
 import { Content, Screen } from "./screens.tsx";
 import { Band, BandText, PlayButton, Slab } from "./Slab.tsx";
 import type { Languages } from "../core/deck.ts";
@@ -10,6 +12,7 @@ export function ReviewScreen({
   face,
   languages,
   revealed,
+  hints,
   done,
   total,
   onClose,
@@ -21,6 +24,7 @@ export function ReviewScreen({
   face: CardFace;
   languages: Languages;
   revealed: boolean;
+  hints: Hints;
   /** The cards of the session that are done, and all the cards of the session. */
   done: number;
   total: number;
@@ -42,6 +46,7 @@ export function ReviewScreen({
       </Content>
       <AnswerActions
         revealed={revealed}
+        hints={hints}
         onReveal={onReveal}
         onForgot={onForgot}
         onRemembered={onRemembered}
@@ -50,13 +55,21 @@ export function ReviewScreen({
   );
 }
 
+const HINTS = {
+  reveal: "Answer in your head first, then press this",
+  forgot: "Press this if you didn't",
+  remembered: "Press this if you knew the answer",
+} as const;
+
 function AnswerActions({
   revealed,
+  hints,
   onReveal,
   onForgot,
   onRemembered,
 }: Readonly<{
   revealed: boolean;
+  hints: Hints;
   onReveal: () => void;
   onForgot: () => void;
   onRemembered: () => void;
@@ -64,18 +77,30 @@ function AnswerActions({
   return (
     <ActionBar>
       {revealed ? (
-        <Button variant="forgot" onClick={onForgot}>
+        <HintedButton
+          variant="forgot"
+          hint={hints.forgot ? HINTS.forgot : undefined}
+          onClick={onForgot}
+        >
           Forgot
-        </Button>
+        </HintedButton>
       ) : undefined}
       {revealed ? (
-        <Button variant="remembered" onClick={onRemembered}>
+        <HintedButton
+          variant="remembered"
+          hint={hints.remembered ? HINTS.remembered : undefined}
+          onClick={onRemembered}
+        >
           Remembered
-        </Button>
+        </HintedButton>
       ) : (
-        <Button variant="primary" onClick={onReveal}>
+        <HintedButton
+          variant="primary"
+          hint={hints.reveal ? HINTS.reveal : undefined}
+          onClick={onReveal}
+        >
           Show answer
-        </Button>
+        </HintedButton>
       )}
     </ActionBar>
   );

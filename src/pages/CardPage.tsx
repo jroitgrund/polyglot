@@ -3,9 +3,10 @@ import { useNavigate } from "react-router";
 import type { Card, DeckInfo } from "../core/deck.ts";
 import { cardFace } from "../core/face.ts";
 import type { Grade, Scheduler } from "../core/fsrs.ts";
+import { hintsOf } from "../core/hints.ts";
 import { answer } from "../core/session.ts";
 import { type AudioChannel, openAudioChannel } from "../decks/audio.ts";
-import { updateProgress } from "../store.ts";
+import { pressButton, updateProgress, useAppStore } from "../store.ts";
 import { ReviewScreen } from "../ui/ReviewScreen.tsx";
 
 export function CardPage({
@@ -31,12 +32,15 @@ export function CardPage({
       channel.play(audio);
     }
   }, [channel, audio]);
+  const pressed = useAppStore((data) => data.pressedButtons);
+  const hints = useMemo(() => hintsOf(pressed), [pressed]);
   const handlers = useCardHandlers(info, scheduler, card, face.audio, channel, setRevealed);
   return (
     <ReviewScreen
       face={face}
       languages={info.languages}
       revealed={revealed}
+      hints={hints}
       done={done}
       total={total}
       onClose={handlers.close}
@@ -60,6 +64,7 @@ function useCardHandlers(
   return useMemo(() => {
     const grade = (given: Grade) => {
       setRevealed(false);
+      pressButton(given);
       updateProgress(info.id, (progress) => answer(scheduler, progress, card, given, new Date()));
     };
     return {
@@ -72,6 +77,7 @@ function useCardHandlers(
         }
       },
       reveal: () => {
+        pressButton("reveal");
         setRevealed(true);
       },
       forgot: () => {

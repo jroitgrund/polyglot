@@ -72,7 +72,7 @@ export function inTimeZone<T>(timeZone: string, run: () => T): T {
 /** Saves the progress to the Drive format and reads it back, as the app does between days. */
 function saveAndLoad(progress: DeckProgress): DeckProgress {
   const decks = { [DECK_ID]: { addedAt: at(1), progress } };
-  const loaded = parseAppData(serializeAppData({ version: 2, decks }));
+  const loaded = parseAppData(serializeAppData({ version: 2, decks, pressedButtons: [] }));
   const deck = loaded.kind === "data" ? progressOf(loaded.data.decks, DECK_ID) : undefined;
   if (deck === undefined) {
     throw new Error("The progress does not parse.");

@@ -11,9 +11,11 @@ import {
   availableDecks,
   faces,
   darijaDeck,
+  firstTimeHints,
   forecast,
   levantine,
   myDecks,
+  noHints,
   sessionResult,
 } from "./fixtures.ts";
 import "./PrototypePage.css";
@@ -47,6 +49,8 @@ const GALLERY: readonly { readonly label: string; readonly query: string }[] = [
   { label: "Deck list, confirm the removal", query: "s=decks-confirm" },
   { label: "Deck list, first visit", query: "s=decks-empty" },
   { label: "Deck list, offline", query: "s=decks-offline" },
+  { label: "Review, first card", query: "s=review&card=0&hints=1" },
+  { label: "Review, first card revealed", query: "s=review&card=0&revealed=1&hints=1" },
   { label: "Review, say card", query: "s=review&card=0" },
   { label: "Review, say card revealed", query: "s=review&card=0&revealed=1" },
   { label: "Review, read card", query: "s=review&card=1" },
@@ -72,6 +76,7 @@ function noop(): void {
 interface Nav {
   readonly card: number;
   readonly revealed: boolean;
+  readonly hints: typeof noHints;
   readonly deckList: DeckListActions;
   readonly toDecks: () => void;
   readonly toReview: () => void;
@@ -137,6 +142,7 @@ function PrototypeReview({ nav }: Readonly<{ nav: Nav }>) {
       face={nav.revealed ? face.revealed : face.prompt}
       languages={darijaDeck.languages}
       revealed={nav.revealed}
+      hints={nav.hints}
       done={nav.card + 14}
       total={37}
       onClose={nav.toDecks}
@@ -184,6 +190,7 @@ function useNav(): Nav {
   const [params, setParams] = useSearchParams();
   const card = Number(params.get("card") ?? "0");
   const revealed = params.get("revealed") === "1";
+  const hints = params.get("hints") === "1" ? firstTimeHints : noHints;
   const go = useCallback(
     (query: string) => {
       setParams(new URLSearchParams(query));
@@ -195,6 +202,7 @@ function useNav(): Nav {
     () => ({
       card,
       revealed,
+      hints,
       deckList,
       toDecks: () => {
         go("s=decks");
@@ -203,13 +211,13 @@ function useNav(): Nav {
         go("s=review&card=0");
       },
       reveal: () => {
-        go(`s=review&card=${String(card)}&revealed=1`);
+        go(`s=review&card=${String(card)}&revealed=1${hints.reveal ? "&hints=1" : ""}`);
       },
       answer: () => {
         go(card + 1 < faces.length ? `s=review&card=${String(card + 1)}` : "s=done");
       },
     }),
-    [go, card, revealed, deckList],
+    [go, card, revealed, hints, deckList],
   );
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import type { PressedButtons } from "../core/hints.ts";
 import { EMPTY_DECK_PROGRESS } from "../core/progress.ts";
 import {
   type AppData,
@@ -8,7 +9,7 @@ import {
   serializeAppData,
 } from "./appData.ts";
 
-test("parses saved app data", () => {
+test("parses saved app data of a build with no hints", () => {
   expect(parseAppData('{"version":2,"decks":{}}')).toEqual({
     kind: "data",
     data: DEFAULT_APP_DATA,
@@ -38,8 +39,13 @@ const DECK_A = "8b0f6f7e-3c39-4f5e-9a51-0c2b8a1d6e10";
 const DECK_B = "5d1c4a9e-2f7b-4c3d-8e6a-1b0f9c2d7e34";
 
 function withDecks(...deckIds: readonly string[]): AppData {
+  return withPressed([], ...deckIds);
+}
+
+function withPressed(pressedButtons: PressedButtons, ...deckIds: readonly string[]): AppData {
   return {
     version: 2,
+    pressedButtons,
     decks: Object.fromEntries(
       deckIds.map((deckId) => [
         deckId,
@@ -66,6 +72,15 @@ describe("a sync with Drive", () => {
       kind: "write",
       data: withDecks(DECK_A, DECK_B),
     });
+  });
+
+  test("keeps a button that either device pressed", () => {
+    expect(
+      planDriveSync(withPressed(["forgot"], DECK_A), {
+        kind: "data",
+        data: withPressed(["reveal", "remembered"], DECK_A),
+      }),
+    ).toEqual({ kind: "write", data: withPressed(["forgot", "remembered", "reveal"], DECK_A) });
   });
 
   test("writes nothing when Drive holds all of the local copy", () => {
