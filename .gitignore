@@ -37,8 +37,5 @@ UP-TO-YOU.md
 .agent-browser-profile
 .agent-browser-session.json
 
-# source decks, uploaded to R2 by hand, never in git
-*.apkg
-
 # deck files, in R2 only, never in git
 /decks/

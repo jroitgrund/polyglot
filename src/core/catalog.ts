@@ -3,11 +3,11 @@ import type { DeckInfo } from "./deck.ts";
 /** The prebuilt decks. Each is a folder `<id>/` in the deck bucket. */
 export const DECKS: readonly DeckInfo[] = [
   {
-    id: "a1ef89e7-354c-45ee-ad9b-aa41edfb8357",
-    name: "Darija for travel",
-    description: "Moroccan Arabic for cafés, markets, taxis and small talk.",
-    languages: { native: "English", foreign: "Darija" },
-    cardCount: 523,
+    id: "8da305f9-97a1-483c-a48d-c40c7d8ff299",
+    name: "Sinhala for travel",
+    description: "Spoken Sinhala for greetings, food, transport and small talk, from French.",
+    languages: { native: "French", foreign: "Sinhala" },
+    cardCount: 720,
   },
 ];
 

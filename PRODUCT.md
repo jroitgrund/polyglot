@@ -9,7 +9,7 @@ web
 ## Users
 
 One learner at a time, on a phone, in short daily sessions. They study a foreign language from
-prebuilt decks, for example Darija before a trip. They open the app, review the cards that are due,
+prebuilt decks, for example Sinhala before a trip. They open the app, review the cards that are due,
 and close it.
 
 ## Product Purpose
@@ -48,7 +48,7 @@ kinds (read, listen, say), and FSRS scheduling with no knobs.
 
 ## Evidence on Hand
 
-- One real deck source: `darija-travel.apkg` (Darija, English native). No other decks exist yet.
+- One real deck: Sinhala for travel (French native), built from `decks/sources/sinhala/`.
 - No users, testimonials or metrics.
 
 ## Product Principles

@@ -26,7 +26,7 @@ test("shows the signed-in user, and the decks to add before the first deck", asy
   render(<Stub initialEntries={["/"]} />);
   expect(await screen.findByText("ada@example.com")).toBeDefined();
   expect(screen.getByText("No decks yet. Add a deck below to start learning.")).toBeDefined();
-  expect(screen.getByRole("button", { name: "Add Darija for travel" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "Add Sinhala for travel" })).toBeDefined();
 });
 
 test("shows why the app could not start", async () => {

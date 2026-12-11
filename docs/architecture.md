@@ -279,29 +279,27 @@ Each value of `cards` is one card:
 
 - A note shows with its side.
 - After the reveal, the prompt stays on the screen.
-- The app writes the instruction of each card, for example "Say it in Darija". The deck does not.
+- The app writes the instruction of each card, for example "Say it in Sinhala". The deck does not.
 - The card ID is `<row id>/<card>`. The review state in Drive uses it.
 - The cards of one row are siblings.
 
-### The Darija deck
+### The Sinhala deck
 
-The Darija deck comes from the Anki deck `darija-travel.apkg`. Each Anki note gave one row, in the
-order of the notes. The row UUID is the UUID v5 of the Anki note GUID, with the deck UUID as the
-namespace. 3 words have no recording.
+The Sinhala deck teaches spoken Sinhala to a French speaker, in 36 lessons of 20 cards, one for
+each day. Its sources and its build live in `decks/sources/sinhala/`, which git ignores with the
+rest of `decks/`. `uv run build.py` there writes `decks/<deck UUID>/`. `DESIGN.md` there records
+its decisions, and `deck-building-compendium.md` the process for any language.
 
-| Anki note type | `cards`      | Native                             | Foreign                                           |
-| -------------- | ------------ | ---------------------------------- | ------------------------------------------------- |
-| word           | `read say`   | English                            | Darija, audio; note: the Anki note                |
-| sentence       | `listen say` | English                            | Darija, audio; note: the Anki note                |
-| situation      | `say`        | the situation                      | Darija, audio; note: English translation          |
-| conjugation    | `say`        | English; note: the gap and the cue | full sentence, audio                              |
-| principle      | `say`        | the question                       | example, audio; note: rule and translation        |
-| sound          | `say`        | "How do you pronounce 7?"          | example, audio; note: description and translation |
-| minimal pair   | none         | not converted                      | not converted                                     |
+| Row      | `cards`      | Native | Foreign                                    |
+| -------- | ------------ | ------ | ------------------------------------------ |
+| word     | `read say`   | French | ASCII of the Sinhala, audio                |
+| sentence | `listen say` | French | ASCII of the Sinhala, audio; note: grammar |
 
-The Anki notes of words and sentences go on the foreign side, because a `say` prompt shows the
-native side, and these notes often contain the answer. The rows have no HTML. In a note with
-two parts, the translation is the first line.
+- The row UUID is the UUID v5 of the row key in the content, with the deck UUID as the namespace.
+  So a new build keeps the review progress of each row.
+- The foreign side shows plain ASCII. The audio comes from the Sinhala script, through Azure
+  Speech.
+- A grammar note goes on the foreign side, because a `say` prompt shows the native side.
 
 ## Review
 
