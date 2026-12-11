@@ -288,7 +288,7 @@ Each value of `cards` is one card:
 The Sinhala deck teaches spoken Sinhala to a French speaker, in 36 lessons of 20 cards, one for
 each day. Its sources and its build live in `decks/sources/sinhala/`, which git ignores with the
 rest of `decks/`. `uv run build.py` there writes `decks/<deck UUID>/`. `DESIGN.md` there records
-its decisions, and `deck-building-compendium.md` the process for any language.
+its decisions.
 
 | Row      | `cards`      | Native | Foreign                                    |
 | -------- | ------------ | ------ | ------------------------------------------ |
