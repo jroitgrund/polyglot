@@ -171,10 +171,11 @@ Sync between devices:
 - A Drive file of a newer version stops the sync, and the sync writes nothing. The app then works
   from the local copy, with no sync, until a reload gets the newer build.
 
-The data is `{ version: 2, decks, pressedButtons }`. `decks` holds an entry for each deck that the
-user added or removed, by deck UUID: `{ addedAt, progress }` or `{ removedAt }`. `pressedButtons`
-holds the review buttons that the user pressed at least once (see [Review](#review)). Data with no
-`pressedButtons` parses as an empty list.
+The data is `{ version: 3, decks, pressedButtons }`. `decks` holds an entry for each deck that the
+user added or removed, by deck UUID: `{ generation, progress }` or `{ generation, removed: true }`.
+The first "Add" of a deck gives generation 1. "Remove" keeps the generation, and an "Add" after a
+removal gives the next one. `pressedButtons` holds the review buttons that the user pressed at least
+once (see [Review](#review)). Data with no `pressedButtons` parses as an empty list.
 
 ### Migrations
 
@@ -191,6 +192,14 @@ a new build keeps the data of an older build.
   through it.
 - A test compares the JSON schema of the app data with the snapshot of the current version,
   `src/storage/migrations/schemas/v<n>.snap`. So a change of the format with no migration fails CI.
+- `src/storage/migrations/examples/v<n>.json` holds an example of the data of version n, and the same
+  data in the current format. A test migrates the example of each older version.
+
+To change the format: change the schema, add `v<n>.ts` and its example, update the `migrated` part
+of the other examples, and run the tests to write the new snapshot.
+
+The migration from version 2 uses the time of each entry (`addedAt` or `removedAt`), in milliseconds,
+as its generation. So two devices that migrate their own copies keep the order of their entries.
 
 ### Merge
 
@@ -198,10 +207,13 @@ The merge (`mergeLibrary` in `src/core/library.ts`, `mergeProgress` in `src/core
 idempotent, commutative and associative. So any device can merge any two copies, in any order, any
 number of times, and all devices converge to the same data. The rules:
 
-- Decks: the entry with the later time wins. A removed deck keeps its entry with `removedAt`, so a
-  merge can tell a deck that one device removed from a deck that the other device added. If both
-  entries have the same `addedAt`, their progress merges. Different `addedAt` values do not merge,
-  so a deck that the user removed and added again starts from zero.
+- Decks: the entry with the higher generation wins, so a deck that the user removed and added again
+  starts from zero. In the same generation, a removal wins, and the progress of two added entries
+  merges. So two devices that each add the same deck keep the answers of both. A removed deck keeps
+  its entry, so a merge can tell a deck that one device removed from a deck that the other device
+  added.
+- If another device added and removed a deck, an "Add" on a device that did not sync yet disappears
+  at its next sync. The user must tap "Add" again.
 - Cards: the card with the later `fsrs.lastReviewAt` wins. `introducedAt` is the earlier of the
   two. If both devices answered the same card between two syncs, the older answer is lost, because
   the newer memory state did not see it.
@@ -281,7 +293,7 @@ To publish a version:
 
 ### Added decks
 
-- A deck is added exactly when the user data holds its entry with `addedAt`. The user data is the
+- A deck is added exactly when the user data holds its entry with `progress`. The user data is the
   source of truth: "Add" and "Remove" change only the user data.
 - The deck sync (`src/decks/deckSync.ts`) makes the cache converge to the added decks. It runs at
   start, at each change of the added decks (on this device or from Drive), at "Retry", and when

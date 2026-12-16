@@ -31,7 +31,7 @@ const OTHER_DECK_ID = "3f1c2a4e-9d7b-4c6a-8e5f-1a2b3c4d5e6f";
 
 describe("library", () => {
   const deck = deckOf(30, () => ["say"]);
-  const added = addDeck({}, DECK_ID, at(1));
+  const added = addDeck({}, DECK_ID);
   const studied = updateDeck(added, DECK_ID, (progress) => study(deck, progress, at(1)).progress);
 
   test("adds a deck with no progress", () => {
@@ -40,13 +40,13 @@ describe("library", () => {
   });
 
   test("keeps the progress when the user adds the deck again", () => {
-    expect(addDeck(studied, DECK_ID, at(2))).toBe(studied);
+    expect(addDeck(studied, DECK_ID)).toBe(studied);
   });
 
   test("starts from zero after a removal", () => {
-    const removed = removeDeck(studied, DECK_ID, at(2));
+    const removed = removeDeck(studied, DECK_ID);
     expect(isAdded(removed, DECK_ID)).toBe(false);
-    expect(progressOf(addDeck(removed, DECK_ID, at(3)), DECK_ID)).toEqual(EMPTY_DECK_PROGRESS);
+    expect(progressOf(addDeck(removed, DECK_ID), DECK_ID)).toEqual(EMPTY_DECK_PROGRESS);
   });
 
   test("does not update a deck that is not added", () => {
@@ -59,8 +59,8 @@ function forgetAt(position: number): Grader {
   return (_card, answers) => (answers.length === position ? "forgot" : "remembered");
 }
 
-function entry(progress: DeckProgress, addedAt = at(1)) {
-  return { addedAt, progress };
+function entry(progress: DeckProgress, generation = 1) {
+  return { generation, progress };
 }
 
 // Both devices start from the same synced progress, then study offline on day 3.
@@ -103,14 +103,34 @@ describe("merge of the progress of two devices", () => {
   });
 });
 
+/** The library of a device that adds the deck, then studies it. */
+function addAndStudy(now: Date): Library {
+  return updateDeck(
+    addDeck({}, DECK_ID),
+    DECK_ID,
+    (progress) => study(deck, progress, now, forgetAt(0)).progress,
+  );
+}
+
+test("keeps the answers of two devices that each added the deck at a different time", () => {
+  const phone = addAndStudy(at(1));
+  const laptop = addAndStudy(at(2));
+  const merged = defined(progressOf(mergeLibrary(phone, laptop), DECK_ID));
+  expect(merged).toEqual(
+    mergeProgress(defined(progressOf(phone, DECK_ID)), defined(progressOf(laptop, DECK_ID))),
+  );
+  expect(Object.keys(merged.cards)).toHaveLength(20);
+});
+
 describe("merge of the libraries of two devices", () => {
   const libraries: readonly Library[] = [
     {},
     { [DECK_ID]: entry(morning.progress) },
     { [DECK_ID]: entry(evening.progress), [OTHER_DECK_ID]: entry(synced) },
     { [DECK_ID]: entry(nextDay) },
-    { [DECK_ID]: { removedAt: at(3, 12) } },
-    { [DECK_ID]: entry(EMPTY_DECK_PROGRESS, at(3, 13)) },
+    { [DECK_ID]: { generation: 1, removed: true } },
+    { [DECK_ID]: entry(EMPTY_DECK_PROGRESS, 2) },
+    { [DECK_ID]: { generation: 2, removed: true } },
   ];
   const pairs = libraries.flatMap((a) => libraries.map((b) => [a, b] as const));
   const triples = pairs.flatMap(([a, b]) => libraries.map((c) => [a, b, c] as const));
@@ -134,14 +154,14 @@ describe("merge of the libraries of two devices", () => {
     );
   });
 
-  test("keeps a removal that is later than the addition", () => {
-    const removed = removeDeck({ [DECK_ID]: entry(morning.progress) }, DECK_ID, at(3, 12));
+  test("keeps a removal over the answers of the other device", () => {
+    const removed = removeDeck({ [DECK_ID]: entry(morning.progress) }, DECK_ID);
     const merged = mergeLibrary(removed, { [DECK_ID]: entry(evening.progress) });
     expect(isAdded(merged, DECK_ID)).toBe(false);
   });
 
   test("starts from zero when the user added the deck again after a removal", () => {
-    const again = { [DECK_ID]: entry(EMPTY_DECK_PROGRESS, at(3, 13)) };
+    const again = addDeck(removeDeck({ [DECK_ID]: entry(morning.progress) }, DECK_ID), DECK_ID);
     const merged = mergeLibrary(again, { [DECK_ID]: entry(evening.progress) });
     expect(progressOf(merged, DECK_ID)).toEqual(EMPTY_DECK_PROGRESS);
   });

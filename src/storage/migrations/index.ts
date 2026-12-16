@@ -1,9 +1,10 @@
 import type { Migration } from "./migration.ts";
+import { v2 } from "./v2.ts";
 
 export const OLDEST_VERSION = 2;
 
 /** One migration for each version from `OLDEST_VERSION`, in order. */
-const MIGRATIONS: readonly Migration[] = [];
+const MIGRATIONS: readonly Migration[] = [v2];
 
 export const APP_DATA_VERSION = OLDEST_VERSION + MIGRATIONS.length;
 

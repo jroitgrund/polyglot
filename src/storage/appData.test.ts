@@ -1,3 +1,4 @@
+import { range } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import type { PressedButtons } from "../core/hints.ts";
@@ -10,7 +11,18 @@ import {
   planDriveSync,
   serializeAppData,
 } from "./appData.ts";
-import { APP_DATA_VERSION } from "./migrations/index.ts";
+import { APP_DATA_VERSION, OLDEST_VERSION } from "./migrations/index.ts";
+
+interface Example {
+  readonly saved: { readonly version: number };
+  /** `saved` in the format of the current version. */
+  readonly migrated: unknown;
+}
+
+const EXAMPLES = import.meta.glob<Example>("./migrations/examples/*.json", {
+  eager: true,
+  import: "default",
+});
 
 // If this test fails, the saved format changed. Add a migration, so the version changes and the
 // new format gets its own snapshot. Do not update the snapshot of a deployed version.
@@ -20,6 +32,18 @@ test("keeps the saved format of the current version", async () => {
     `migrations/schemas/v${String(APP_DATA_VERSION)}.snap`,
   );
 });
+
+test.each(range(OLDEST_VERSION, APP_DATA_VERSION))(
+  "migrates the example of version %i",
+  (version) => {
+    const example = EXAMPLES[`./migrations/examples/v${String(version)}.json`];
+    expect(example?.saved.version).toBe(version);
+    expect(parseAppData(JSON.stringify(example?.saved))).toEqual({
+      kind: "data",
+      data: appDataSchema.parse(example?.migrated),
+    });
+  },
+);
 
 test("parses saved app data of a build with no hints", () => {
   expect(parseAppData('{"version":2,"decks":{}}')).toEqual({
@@ -61,10 +85,7 @@ function withPressed(pressedButtons: PressedButtons, ...deckIds: readonly string
     version: APP_DATA_VERSION,
     pressedButtons,
     decks: Object.fromEntries(
-      deckIds.map((deckId) => [
-        deckId,
-        { addedAt: new Date("2026-01-01T09:00:00Z"), progress: EMPTY_DECK_PROGRESS },
-      ]),
+      deckIds.map((deckId) => [deckId, { generation: 1, progress: EMPTY_DECK_PROGRESS }]),
     ),
   };
 }

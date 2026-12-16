@@ -1,0 +1,81 @@
+{
+  "saved": {
+    "version": 2,
+    "decks": {
+      "8b0f6f7e-3c39-4f5e-9a51-0c2b8a1d6e10": {
+        "addedAt": "2026-01-01T08:00:00.000Z",
+        "progress": {
+          "cards": {
+            "00000000-0000-4000-8000-000000000000/say": {
+              "fsrs": {
+                "cardId": "00000000-0000-4000-8000-000000000000/say",
+                "stability": 2.5,
+                "stabilityFast": 1.2,
+                "difficulty": 5.1,
+                "state": 1,
+                "scheduleStatus": "learning",
+                "dueAt": "2026-01-02T09:10:00.000Z",
+                "lastReviewAt": "2026-01-02T09:00:00.000Z",
+                "reps": 2,
+                "lapses": 1,
+                "scheduledDays": 0,
+                "learningStep": 1
+              },
+              "introducedAt": "2026-01-01T09:00:00.000Z"
+            }
+          },
+          "today": {
+            "day": "2026-01-02",
+            "extraNew": 10,
+            "ahead": ["00000000-0000-4000-8000-000000000000/say"],
+            "forgotten": ["00000000-0000-4000-8000-000000000000/say"]
+          }
+        }
+      },
+      "5d1c4a9e-2f7b-4c3d-8e6a-1b0f9c2d7e34": {
+        "removedAt": "2026-01-03T08:00:00.000Z"
+      }
+    },
+    "pressedButtons": ["forgot", "reveal"]
+  },
+  "migrated": {
+    "version": 3,
+    "decks": {
+      "8b0f6f7e-3c39-4f5e-9a51-0c2b8a1d6e10": {
+        "generation": 1767254400000,
+        "progress": {
+          "cards": {
+            "00000000-0000-4000-8000-000000000000/say": {
+              "fsrs": {
+                "cardId": "00000000-0000-4000-8000-000000000000/say",
+                "stability": 2.5,
+                "stabilityFast": 1.2,
+                "difficulty": 5.1,
+                "state": 1,
+                "scheduleStatus": "learning",
+                "dueAt": "2026-01-02T09:10:00.000Z",
+                "lastReviewAt": "2026-01-02T09:00:00.000Z",
+                "reps": 2,
+                "lapses": 1,
+                "scheduledDays": 0,
+                "learningStep": 1
+              },
+              "introducedAt": "2026-01-01T09:00:00.000Z"
+            }
+          },
+          "today": {
+            "day": "2026-01-02",
+            "extraNew": 10,
+            "ahead": ["00000000-0000-4000-8000-000000000000/say"],
+            "forgotten": ["00000000-0000-4000-8000-000000000000/say"]
+          }
+        }
+      },
+      "5d1c4a9e-2f7b-4c3d-8e6a-1b0f9c2d7e34": {
+        "generation": 1767427200000,
+        "removed": true
+      }
+    },
+    "pressedButtons": ["forgot", "reveal"]
+  }
+}

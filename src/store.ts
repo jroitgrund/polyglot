@@ -62,12 +62,12 @@ export function updateProgress(
 
 /** The deck sync then downloads the deck. */
 export function addDeck(deckId: string): void {
-  useAppStore.setState((data) => ({ decks: library.addDeck(data.decks, deckId, new Date()) }));
+  useAppStore.setState((data) => ({ decks: library.addDeck(data.decks, deckId) }));
 }
 
 /** The deck sync then deletes the files of the deck. */
 export function removeDeck(deckId: string): void {
-  useAppStore.setState((data) => ({ decks: library.removeDeck(data.decks, deckId, new Date()) }));
+  useAppStore.setState((data) => ({ decks: library.removeDeck(data.decks, deckId) }));
 }
 
 /** Each change starts a sync, so a button that the user already pressed changes nothing. */
