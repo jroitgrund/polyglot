@@ -1,8 +1,6 @@
 import { uniq } from "es-toolkit";
 import type { Deck } from "./deck.ts";
 
-export const CARDS_FILE = "cards.csv";
-
 const DECKS_URL = "https://pub-8730d4e87a6d4b5cbafad9ecfff80d3c.r2.dev/";
 
 export type DownloadState =
@@ -12,6 +10,27 @@ export type DownloadState =
       readonly missing: readonly string[];
       readonly total: number;
     };
+
+/** Each version has its own name, because a file never changes at its URL. */
+export function cardsFile(version: number): string {
+  return version === 1 ? "cards.csv" : `cards-${String(version)}.csv`;
+}
+
+/** The inverse of `cardsFile`. Undefined for another file of the deck. */
+function cardsFileVersion(name: string): number | undefined {
+  const version = name === cardsFile(1) ? 1 : Number(/^cards-(\d+)\.csv$/u.exec(name)?.[1]);
+  return Number.isNaN(version) ? undefined : version;
+}
+
+/** The versions of the deck whose cards file is in the cache. */
+export function cachedVersionNumbers(
+  deckId: string,
+  cachedPaths: ReadonlySet<string>,
+): readonly number[] {
+  return [...cachedPaths]
+    .filter((path) => pathDeckId(path) === deckId)
+    .flatMap((path) => cardsFileVersion(path.slice(deckFilePath(deckId, "").length)) ?? []);
+}
 
 /** The path of a deck file, relative to the root of the deck bucket. */
 export function deckFilePath(deckId: string, name: string): string {
@@ -34,12 +53,12 @@ export function pathDeckId(path: string): string {
   return deckId;
 }
 
-/** The paths of all the files that a deck needs offline: its cards file and its audio. */
-export function deckFiles(deckId: string, deck: Deck): readonly string[] {
+/** The paths of all the files that a version needs offline: its cards file and its audio. */
+export function deckFiles(deckId: string, version: number, deck: Deck): readonly string[] {
   const audio = uniq(
     deck.cards.flatMap((card) => (card.row.audio === null ? [] : [card.row.audio])),
   );
-  return [CARDS_FILE, ...audio].map((name) => deckFilePath(deckId, name));
+  return [cardsFile(version), ...audio].map((name) => deckFilePath(deckId, name));
 }
 
 export function downloadState(

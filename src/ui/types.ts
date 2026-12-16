@@ -8,9 +8,18 @@ export interface MyDeck {
   readonly status: MyDeckStatus;
 }
 
-/** An added deck can start its review only when all its files are on the device. */
+/** An added deck can start its review only when all the files of a version are on the device. */
 export type MyDeckStatus =
-  | { readonly kind: "ready"; readonly counts: DeckCounts; readonly today: TodayCounts }
+  | {
+      readonly kind: "ready";
+      readonly counts: DeckCounts;
+      readonly today: TodayCounts;
+      /**
+       * The download of a new version, from 0 to 1, while the user can review the older one. Null
+       * when no update runs.
+       */
+      readonly updateFraction: number | null;
+    }
   | { readonly kind: "downloading"; readonly fraction: number }
   | { readonly kind: "failed"; readonly message: string };
 

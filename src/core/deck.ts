@@ -46,7 +46,9 @@ export interface DeckInfo {
   readonly name: string;
   readonly description: string;
   readonly languages: Languages;
-  /** The cards of `cards.csv`, so the app can show it before the download. */
+  /** The version that each device must reach. The bucket holds its cards file. */
+  readonly version: number;
+  /** The cards of this version, so the app can show it before the download. */
   readonly cardCount: number;
 }
 

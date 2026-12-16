@@ -105,24 +105,44 @@ function DeckSummary({ deck }: Readonly<{ deck: MyDeck }>) {
 
 function StatusBar({ status }: Readonly<{ status: MyDeckStatus }>) {
   return status.kind === "ready" ? (
-    <div className="deck-row-bar">
-      <RegisterBar counts={status.counts} />
-    </div>
+    <>
+      <div className="deck-row-bar">
+        <RegisterBar counts={status.counts} />
+      </div>
+      {status.updateFraction === null ? undefined : (
+        <UpdateProgress fraction={status.updateFraction} />
+      )}
+    </>
   ) : undefined;
 }
 
+function UpdateProgress({ fraction }: Readonly<{ fraction: number }>) {
+  return (
+    <output className="deck-row-update">
+      Updating
+      <ProgressBar fraction={fraction} />
+    </output>
+  );
+}
+
 function DownloadProgress({ fraction }: Readonly<{ fraction: number }>) {
+  return (
+    <output className="deck-row-download">
+      Downloading
+      <ProgressBar fraction={fraction} />
+    </output>
+  );
+}
+
+function ProgressBar({ fraction }: Readonly<{ fraction: number }>) {
   const width = useMemo(
     (): CSSProperties => ({ width: `${String(Math.round(fraction * 100))}%` }),
     [fraction],
   );
   return (
-    <output className="deck-row-download">
-      Downloading
-      <span className="deck-row-download-bar">
-        <span style={width} />
-      </span>
-    </output>
+    <span className="deck-row-download-bar">
+      <span style={width} />
+    </span>
   );
 }
 

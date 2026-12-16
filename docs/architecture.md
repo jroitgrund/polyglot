@@ -205,20 +205,21 @@ Prebuilt decks are not user state.
 - Every deck and its audio live in the R2 bucket `polyglot-decks`. The app reads them from its
   public `r2.dev` URL, https://pub-8730d4e87a6d4b5cbafad9ecfff80d3c.r2.dev, so the bucket has a
   CORS rule for the app origins. `src/core/deckFiles.ts` holds the URL.
-- `src/core/catalog.ts` holds the list of decks: the UUID and the metadata of each deck. Each deck
-  is a folder `<deck UUID>/` in the bucket, with `cards.csv` and the audio files.
+- `src/core/catalog.ts` holds the list of decks: the UUID, the current version and the
+  metadata of each deck. Each deck is a folder `<deck UUID>/` in the bucket, with the cards file of
+  each [version](#versions) and the audio files.
 - Decks are written directly in the [format](#format) below, in `decks/<deck UUID>/` on the
   machine of a person. Git ignores `decks/`: the deck files live only in the bucket.
 - `node scripts/uploadDeck.ts <deck UUID>` uploads the folder to the bucket with
   `wrangler r2 object put`. A person runs it on their machine, signed in with `wrangler login`. CI
   does not upload decks.
-- A deck has one version. Its files never change at their URL. The upload gives each file the
-  header `Cache-Control: public, max-age=31536000, immutable`.
+- A deck file never changes at its URL. The upload gives each file the header
+  `Cache-Control: public, max-age=31536000, immutable`.
 - The page caches the deck files itself, in the Cache Storage cache `polyglot-decks`, through
   `src/decks/deckCache.ts`. The service worker does not touch them:
   - The download of a deck fetches every file of the deck that the cache does not have, so the
-    deck works offline. It fetches `cards.csv` first, because it needs the cards to know the
-    audio files. The cache then keeps each file forever.
+    deck works offline. It fetches the cards file first, because it needs the cards to know
+    the audio files. The cache then keeps each file until the deck does not use it.
   - The download is the only code that fetches a deck file from the network. The review reads
     the files from the cache only. If the browser deletes the cache during a review, the audio
     does not play, and the deck sync downloads the deck again at the next start.
@@ -229,6 +230,37 @@ Prebuilt decks are not user state.
 - `r2.dev` has a rate limit, and Cloudflare says that it is not for production. A custom domain on
   the bucket removes the limit, and changes only the base URL in the app.
 
+### Versions
+
+- Each version of a deck has its own cards file: `cards.csv` for version 1, then `cards-2.csv`,
+  `cards-3.csv`. The versions share the audio files that did not change.
+- The row ID says which card of a new version continues an old one. A row that keeps its ID keeps
+  its progress, also if its text, note or recording changes. A row with a new ID starts from zero.
+  The progress of a removed row stays in the user data, and the app never reads it. So an update
+  does not write to the user data.
+- A removed row ID is never used again, because the new row would get the progress of the old one.
+- A version is complete when the cache holds its cards file and all its audio. The app uses the
+  newest complete version, up to the version of the catalog. `deckVersionState` in
+  `src/core/deckVersions.ts` computes this from the files in the cache. The app saves no version,
+  so it never disagrees with the cache.
+- During the download of a new version, the older one stays in use, and the deck shows "Updating"
+  with a meter. The last file of the new version makes the switch.
+- A review takes its deck when it opens, and keeps it until it closes. So the switch never changes
+  an open review.
+- A failed update shows nothing. It starts again when the app starts, when the browser goes back
+  online, and when the user comes back to the app. Only the missing files download.
+- The deck sync deletes the files that the new version does not use at the next start of the app,
+  before a review can open. An open review can still play a recording of the older version.
+- The files of the older versions stay in the bucket, because an older build of the app needs them.
+
+To publish a version:
+
+1. Set `VERSION` in the build of the deck, run it, and read the list of the rows that stay, are new
+   or are removed.
+2. Run the upload. It refuses to replace a cards file that is already in the bucket with another
+   content. It uploads the cards file last, so a cards file in the bucket has all its audio.
+3. Set `version` and `cardCount` in `src/core/catalog.ts`, and deploy.
+
 ### Added decks
 
 - A deck is added exactly when the user data holds its entry with `addedAt`. The user data is the
@@ -238,8 +270,10 @@ Prebuilt decks are not user state.
   the browser goes back online:
   1. It reads the decks that have files in the cache.
   2. It deletes the files of each deck that is not added, unless the download of the deck runs.
-  3. It starts the download of each added deck that has no download.
-- The pure plan of these steps is `planDeckSync` in `src/core/deckSync.ts`.
+  3. It starts the download of each added deck that has no download, or whose update must start
+     again.
+- The pure plan of these steps is `planDeckSync` in `src/core/deckSync.ts`. `planDeckDownload` there
+  plans the download of one deck: use the deck in the cache, or download the current version.
 - One sync runs at a time, and each download ends with a sync. So a deletion never runs at the
   same time as a download of the same deck, and the files of a deck that the user removed during
   its download are deleted when the download ends.
@@ -249,13 +283,13 @@ Prebuilt decks are not user state.
 - A download stops when the user removes the deck. It then ends with no download state, so the
   next sync plans the deck from the user data, also if the user added the deck again.
 - An added deck shows in "Your decks" with its download progress, or with "Retry" after a failed
-  download. The user can start its review only when all its files are in the cache.
+  download. The user can start its review only when a version is complete in the cache.
 - `useDeckStore` in `src/decks/deckSync.ts` holds the download of each added deck, and its parsed
   cards when the download is done. It is a Zustand store that is not saved anywhere.
 
 ### Format
 
-`cards.csv` has one row for each item to learn, with these columns:
+The cards file has one row for each item to learn, with these columns:
 
 | Column         | Content                                                               |
 | -------------- | --------------------------------------------------------------------- |
@@ -265,12 +299,12 @@ Prebuilt decks are not user state.
 | `native_note`  | Optional. Secondary text, shown with the native side.                 |
 | `foreign_text` | The text to remember or to explain, in the foreign language.          |
 | `foreign_note` | Optional. Secondary text, shown with the foreign side.                |
-| `audio`        | Optional. A short hash of the recording of `foreign_text`.            |
+| `audio`        | Optional. A short hash of the audio file of `foreign_text`.           |
 
 - Text has two kinds: the text and the note. Neither language ranks above the other. There is no
   inline markup. A note can hold line breaks.
-- The audio file is `<id>-<hash>.m4a` (AAC, about 32 kbit/s mono). A new recording gets a new hash,
-  so a new URL.
+- The audio file is `<id>-<hash>.m4a` (AAC, about 32 kbit/s mono). The hash comes from the
+  bytes of the file, so a new recording gets a new URL.
 - The audio belongs to the foreign side.
 
 Each value of `cards` is one card:
@@ -448,7 +482,8 @@ There is no page that shows a deck without its review, so the app has no deck pa
 2. Deck list, after sign-in:
    - "Your decks": each added deck with its known, learning and new cards, and the cards left
      today. A tap on a deck starts its review. While the files of the deck download, the deck
-     shows the progress, or "Retry" after a failed download.
+     shows the progress, or "Retry" after a failed download. During an update, the deck shows
+     "Updating" with a meter, and the review stays available.
    - "Edit" shows a "Remove" button on each deck. The removal asks for a confirmation in the row.
      It deletes the review progress of the deck, so a deck that the user adds again starts from
      zero. The deck sync then deletes the cards and the audio of the deck from the browser cache.
@@ -467,21 +502,22 @@ the top left.
 As much logic as possible lives outside React, in the functional core `src/core/`. The core holds
 everything that a UI needs, so a UI of another kind (for example a CLI) can use it too:
 
-| Module         | Content                                                                         |
-| -------------- | ------------------------------------------------------------------------------- |
-| `date.ts`      | The format of a time in the saved data.                                         |
-| `deck.ts`      | Parses `cards.csv` into rows and cards.                                         |
-| `day.ts`       | The day that starts at 4 am.                                                    |
-| `fsrs.ts`      | The ts-fsrs configuration, and the memory state of a card.                      |
-| `progress.ts`  | The review state of a deck, saved to Drive, with its Zod schema and its merge.  |
-| `session.ts`   | The session: which card shows next, what an answer changes, the "more" buttons. |
-| `face.ts`      | The bands and the audio of a card, before and after the reveal.                 |
-| `catalog.ts`   | The list of decks, with their metadata and card count.                          |
-| `deckFiles.ts` | The files of a deck, and the files that the cache does not have.                |
-| `library.ts`   | The added decks: add, remove, update the review state of one deck, merge.       |
-| `deckSync.ts`  | The download of an added deck, and the steps that bring the cache to the decks. |
-| `overview.ts`  | The card counts of a deck, the cards left today, the forecast, the day result.  |
-| `hints.ts`     | The review buttons that show a hint, and the buttons that the user pressed.     |
+| Module            | Content                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `date.ts`         | The format of a time in the saved data.                                              |
+| `deck.ts`         | Parses a cards file into rows and cards.                                             |
+| `day.ts`          | The day that starts at 4 am.                                                         |
+| `fsrs.ts`         | The ts-fsrs configuration, and the memory state of a card.                           |
+| `progress.ts`     | The review state of a deck, saved to Drive, with its Zod schema and its merge.       |
+| `session.ts`      | The session: which card shows next, what an answer changes, the "more" buttons.      |
+| `face.ts`         | The bands and the audio of a card, before and after the reveal.                      |
+| `catalog.ts`      | The list of decks, with their metadata and card count.                               |
+| `deckFiles.ts`    | The files of a deck, and the files that the cache does not have.                     |
+| `deckVersions.ts` | The version of a deck that the device uses, and the files to delete after an update. |
+| `library.ts`      | The added decks: add, remove, update the review state of one deck, merge.            |
+| `deckSync.ts`     | The download of an added deck, and the steps that bring the cache to the decks.      |
+| `overview.ts`     | The card counts of a deck, the cards left today, the forecast, the day result.       |
+| `hints.ts`        | The review buttons that show a hint, and the buttons that the user pressed.          |
 
 - Each core function is pure: data in, data out. The core reads no clock, no randomness, no
   storage and no network. The caller passes the time.
@@ -510,7 +546,7 @@ from CSV text, answer sessions with the real scheduler over simulated days, and 
 progress through the Drive format between days, and merge the progress of two devices. They
 run in the time zone `Europe/Paris`, which has daylight saving time, so they cover the 4 am day
 boundary on the days of the time change.
-`decks.test.ts` fetches the `cards.csv` of each
+`decks.test.ts` fetches the current cards file of each
 deck of the catalog from the bucket, and parses it. There are no unit tests of smaller parts.
 
 ## Strictness and style

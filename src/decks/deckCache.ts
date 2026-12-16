@@ -2,7 +2,8 @@ import { limitAsync } from "es-toolkit";
 import type { Deck, DeckInfo, DeckParseResult } from "../core/deck.ts";
 import { parseDeck } from "../core/deck.ts";
 import {
-  CARDS_FILE,
+  cachedVersionNumbers,
+  cardsFile,
   type DownloadState,
   deckFilePath,
   deckFilePathOf,
@@ -12,13 +13,42 @@ import {
   downloadedFraction,
   pathDeckId,
 } from "../core/deckFiles.ts";
+import {
+  type CachedVersion,
+  type DeckVersionState,
+  deckVersionState,
+  unusedFiles,
+} from "../core/deckVersions.ts";
 
 const CACHE_NAME = "polyglot-decks";
 const PARALLEL_DOWNLOADS = 6;
 
-/** The download needs the cards before it knows the audio files, so this downloads them first. */
+export async function cachedVersionState(info: DeckInfo): Promise<DeckVersionState> {
+  const paths = new Set(await cachedPaths());
+  const versions = await Promise.all(
+    cachedVersionNumbers(info.id, paths).map((version) => cachedVersion(info, version)),
+  );
+  return deckVersionState(info, versions.flat(), paths);
+}
+
+/** Empty if this build cannot parse the version: the device then downloads the target version. */
+async function cachedVersion(info: DeckInfo, version: number): Promise<readonly CachedVersion[]> {
+  const response = await readFile(deckFilePath(info.id, cardsFile(version)));
+  const result = parseDeck(await response.text());
+  return result.kind === "parsed" ? [{ version, deck: result.deck }] : [];
+}
+
+/** Deletes the files of the deck that the target version, `deck`, does not use. */
+export async function deleteUnusedFiles(info: DeckInfo, deck: Deck): Promise<void> {
+  await deleteFiles(unusedFiles(info, deck, new Set(await cachedPaths())));
+}
+
+/**
+ * The target version. The download needs the cards before it knows the audio files, so this
+ * downloads them first.
+ */
 export async function loadDeck(info: DeckInfo): Promise<DeckParseResult> {
-  const path = deckFilePath(info.id, CARDS_FILE);
+  const path = deckFilePath(info.id, cardsFile(info.version));
   const cache = await caches.open(CACHE_NAME);
   if ((await cache.match(deckFileUrl(path))) === undefined) {
     await downloadFile(path);
@@ -36,8 +66,8 @@ export async function loadAudio(info: DeckInfo, name: string): Promise<Blob> {
   return response.blob();
 }
 
-export async function deckDownloadState(info: DeckInfo, deck: Deck): Promise<DownloadState> {
-  return downloadState(deckFiles(info.id, deck), new Set(await cachedPaths()));
+async function deckDownloadState(info: DeckInfo, deck: Deck): Promise<DownloadState> {
+  return downloadState(deckFiles(info.id, info.version, deck), new Set(await cachedPaths()));
 }
 
 /** The decks that have at least one file in the cache. */
@@ -46,8 +76,11 @@ export async function cachedDeckIds(): Promise<ReadonlySet<string>> {
 }
 
 export async function deleteDeckFiles(deckIds: ReadonlySet<string>): Promise<void> {
+  await deleteFiles((await cachedPaths()).filter((path) => deckIds.has(pathDeckId(path))));
+}
+
+async function deleteFiles(files: readonly string[]): Promise<void> {
   const cache = await caches.open(CACHE_NAME);
-  const files = (await cachedPaths()).filter((path) => deckIds.has(pathDeckId(path)));
   await Promise.all(files.map((path) => cache.delete(deckFileUrl(path))));
 }
 

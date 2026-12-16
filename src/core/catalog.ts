@@ -7,6 +7,7 @@ export const DECKS: readonly DeckInfo[] = [
     name: "Sinhala for travel",
     description: "Spoken Sinhala for greetings, food, transport and small talk, from French.",
     languages: { native: "French", foreign: "Sinhala" },
+    version: 1,
     cardCount: 720,
   },
 ];

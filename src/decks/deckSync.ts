@@ -1,11 +1,27 @@
-import { isEqual, omit } from "es-toolkit";
+import { isEqual, mapValues, omit } from "es-toolkit";
 import { create } from "zustand";
 import type { Deck, DeckInfo } from "../core/deck.ts";
-import { type DeckDownload, planDeckSync } from "../core/deckSync.ts";
+import {
+  type DeckDownload,
+  failedDownload,
+  planDeckDownload,
+  planDeckSync,
+  resumeUpdate,
+  runningDownload,
+  startedDownload,
+  usableDeck,
+} from "../core/deckSync.ts";
 import { addedDecks, isAdded, type Library } from "../core/library.ts";
 import { errorMessage } from "../errors.ts";
 import { useAppStore } from "../store.ts";
-import { cachedDeckIds, deleteDeckFiles, downloadDeck, loadDeck } from "./deckCache.ts";
+import {
+  cachedDeckIds,
+  cachedVersionState,
+  deleteDeckFiles,
+  deleteUnusedFiles,
+  downloadDeck,
+  loadDeck,
+} from "./deckCache.ts";
 
 /** The downloads of the added decks on this device, by deck UUID. Drive does not hold them. */
 export const useDeckStore = create<{ readonly downloads: Readonly<Record<string, DeckDownload>> }>(
@@ -32,6 +48,12 @@ export function startDeckSync(): void {
   });
   window.addEventListener("online", () => {
     forgetFailed(() => true);
+    resumeUpdates();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      resumeUpdates();
+    }
   });
   scheduleSync();
 }
@@ -40,13 +62,16 @@ export function retryDeck(deckId: string): void {
   forgetFailed((id) => id === deckId);
 }
 
-/** Waits until the cache holds all the files of the deck. Returns undefined if it cannot. */
+/**
+ * Waits until the cache holds all the files of a version of the deck. Returns undefined if it
+ * cannot. During an update, it returns the older version.
+ */
 export async function readyDeck(deckId: string): Promise<Deck | undefined> {
   const download = await waitForDownload(
     deckId,
-    (current) => current.kind === "ready" || current.kind === "failed",
+    (current) => usableDeck(current) !== undefined || current.kind === "failed",
   );
-  return download !== "removed" && download.kind === "ready" ? download.deck : undefined;
+  return download === "removed" ? undefined : usableDeck(download);
 }
 
 /** Waits until the download of each deck knows the files that the cache lacks. */
@@ -99,8 +124,9 @@ async function syncDecks(): Promise<void> {
  * if the user added the deck again.
  */
 async function startDownload(info: DeckInfo): Promise<void> {
-  setDownload(info.id, { kind: "checking" });
-  const result = await downloadResult(info);
+  const inUse = usableDeck(useDeckStore.getState().downloads[info.id]);
+  setDownload(info.id, startedDownload(inUse));
+  const result = await downloadResult(info, inUse);
   if (result === "stopped") {
     useDeckStore.setState((state) => ({ downloads: omit(state.downloads, [info.id]) }));
   } else {
@@ -109,19 +135,55 @@ async function startDownload(info: DeckInfo): Promise<void> {
   scheduleSync();
 }
 
-async function downloadResult(info: DeckInfo): Promise<DeckDownload | "stopped"> {
+async function downloadResult(
+  info: DeckInfo,
+  inUse: Deck | undefined,
+): Promise<DeckDownload | "stopped"> {
   try {
-    const deck = await parseOrThrow(info);
-    const result = await downloadDeck(info, deck, {
+    const plan = planDeckDownload(await cachedVersionState(info), inUse);
+    if (plan.kind === "download") {
+      return await downloadTarget(info, plan.usable);
+    }
+    if (plan.deleteUnused) {
+      await deleteUnusedFiles(info, plan.deck);
+    }
+    return { kind: "ready", deck: plan.deck };
+  } catch (error) {
+    return failed(inUse, error);
+  }
+}
+
+/** `usable` is the complete older version, which stays in use until the target is complete. */
+async function downloadTarget(
+  info: DeckInfo,
+  usable: Deck | undefined,
+): Promise<DeckDownload | "stopped"> {
+  if (usable !== undefined) {
+    setDownload(info.id, runningDownload(usable, 0));
+  }
+  try {
+    const result = await downloadDeck(info, await parseOrThrow(info), {
       onProgress: (fraction) => {
-        setDownload(info.id, { kind: "downloading", fraction });
+        setDownload(info.id, runningDownload(usable, fraction));
       },
       isWanted: () => isAdded(useAppStore.getState().decks, info.id),
     });
-    return result === "stopped" ? result : { kind: "ready", deck };
+    if (result === "stopped") {
+      return result;
+    }
+    const state = await cachedVersionState(info);
+    if (state.kind !== "current") {
+      throw new Error(`The browser deleted files of the deck ${info.name} during its download.`);
+    }
+    return { kind: "ready", deck: state.deck };
   } catch (error) {
-    return { kind: "failed", message: errorMessage(error) };
+    return failed(usable, error);
   }
+}
+
+function failed(usable: Deck | undefined, error: unknown): DeckDownload {
+  console.warn(error);
+  return failedDownload(usable, errorMessage(error));
 }
 
 async function parseOrThrow(info: DeckInfo): Promise<Deck> {
@@ -142,6 +204,11 @@ function forgetFailed(matches: (deckId: string) => boolean): void {
       ),
     ),
   }));
+  scheduleSync();
+}
+
+function resumeUpdates(): void {
+  useDeckStore.setState((state) => ({ downloads: mapValues(state.downloads, resumeUpdate) }));
   scheduleSync();
 }
 

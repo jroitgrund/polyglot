@@ -1,10 +1,11 @@
-// Uploads the files of decks/<deck id>/ to the R2 bucket. Run: node scripts/uploadDeck.ts <deck id>
+// Uploads one version of a deck, from decks/<deck id>/, to the R2 bucket.
+// Run: node scripts/uploadDeck.ts <deck id>
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { limitAsync } from "es-toolkit";
-import { deckFilePath } from "../src/core/deckFiles.ts";
+import { limitAsync, partition } from "es-toolkit";
+import { deckFilePath, deckFileUrl } from "../src/core/deckFiles.ts";
 
 const BUCKET = "polyglot-decks";
 const PARALLEL_UPLOADS = 8;
@@ -53,5 +54,28 @@ async function upload(id: string, name: string): Promise<void> {
   console.log(filePath);
 }
 
+/** A device never downloads the same name twice, so a changed cards file needs a new version. */
+async function refuseChangedCards(id: string, name: string): Promise<void> {
+  const url = deckFileUrl(deckFilePath(id, name));
+  const response = await fetch(url);
+  if (response.status === 404) {
+    return;
+  }
+  if (!response.ok) {
+    throw new Error(`${url}: HTTP ${String(response.status)}`);
+  }
+  if ((await response.text()) !== (await readFile(path.join(folder, name), "utf-8"))) {
+    throw new Error(`${name} is already in the bucket, with other content. Build a new version.`);
+  }
+}
+
+const [cards, audio] = partition(await readdir(folder), (name) => path.extname(name) === ".csv");
+const [cardsName] = cards;
+if (cardsName === undefined || cards.length > 1) {
+  throw new Error(`${folder} must hold one cards file, but it holds ${String(cards.length)}.`);
+}
+await refuseChangedCards(deckId, cardsName);
 const uploadLimited = limitAsync(upload, PARALLEL_UPLOADS);
-await Promise.all((await readdir(folder)).map((name) => uploadLimited(deckId, name)));
+await Promise.all(audio.map((name) => uploadLimited(deckId, name)));
+// Last, so a cards file in the bucket means that its audio is there too.
+await upload(deckId, cardsName);

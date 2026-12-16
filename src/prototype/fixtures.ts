@@ -14,6 +14,7 @@ export const darijaDeck: MyDeck = {
     kind: "ready",
     counts: { new: 412, learning: 38, known: 96 },
     today: { due: 17, new: 20 },
+    updateFraction: null,
   },
 };
 
@@ -25,6 +26,7 @@ export const levantine: MyDeck = {
     kind: "ready",
     counts: { new: 160, learning: 4, known: 211 },
     today: { due: 0, new: 0 },
+    updateFraction: 0.6,
   },
 };
 
@@ -70,6 +72,7 @@ const darijaInfo: DeckInfo = {
   name: darijaDeck.name,
   description: "Moroccan Arabic for cafés, markets, taxis and small talk.",
   languages: darija,
+  version: 1,
   cardCount: 523,
 };
 

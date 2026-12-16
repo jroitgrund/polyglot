@@ -60,6 +60,7 @@ const info: DeckInfo = {
   name: "Darija travel",
   description: "Travel phrases.",
   languages: { native: "English", foreign: "Darija" },
+  version: 1,
   cardCount: 3,
 };
 const deck = loadDeck(

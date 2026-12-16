@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { DECKS } from "../core/catalog.ts";
 import type { Deck } from "../core/deck.ts";
-import type { DeckDownload } from "../core/deckSync.ts";
+import { type DeckDownload } from "../core/deckSync.ts";
 import { addedDecks, isAdded, type Library } from "../core/library.ts";
 import {
   deckCounts,
@@ -52,13 +52,21 @@ function myDeckStatus(
   if (download === undefined || download.kind === "checking") {
     return { kind: "downloading", fraction: 0 };
   }
-  return download.kind === "ready"
+  return download.kind === "ready" || download.kind === "updating"
     ? {
         kind: "ready",
         counts: deckCounts(download.deck, progress),
         today: todayCounts(download.deck, progress, now),
+        updateFraction: updateFraction(download),
       }
     : download;
+}
+
+/** A paused update shows nothing, because it starts again with no action of the user. */
+function updateFraction(download: DeckDownload): number | null {
+  return download.kind === "updating" && download.update.kind === "running"
+    ? download.update.fraction
+    : null;
 }
 
 export interface DoneView {
