@@ -1,6 +1,12 @@
 import { useCallback } from "react";
-import { isRouteErrorResponse, Outlet, useRouteError, useSearchParams } from "react-router";
-import { signIn } from "../auth/auth.ts";
+import {
+  isRouteErrorResponse,
+  Outlet,
+  useNavigate,
+  useRouteError,
+  useSearchParams,
+} from "react-router";
+import { signIn, signInErrorOf, signInErrorPath } from "../auth/auth.ts";
 import { errorMessage } from "../errors.ts";
 import { AppFrame } from "../ui/AppFrame.tsx";
 import { SignInScreen } from "../ui/SignInScreen.tsx";
@@ -18,10 +24,15 @@ export function AppLayout() {
 export function SignInPage() {
   const [searchParams] = useSearchParams();
   const online = useOnline();
+  const navigate = useNavigate();
   const handleSignIn = useCallback(() => {
-    void signIn();
-  }, []);
-  return <SignInScreen error={searchParams.get("error")} online={online} onSignIn={handleSignIn} />;
+    void signIn().catch((error: unknown) =>
+      navigate(signInErrorPath(errorMessage(error)), { replace: true }),
+    );
+  }, [navigate]);
+  return (
+    <SignInScreen error={signInErrorOf(searchParams)} online={online} onSignIn={handleSignIn} />
+  );
 }
 
 export function ErrorPage() {

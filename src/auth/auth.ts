@@ -36,6 +36,17 @@ const userManager = new UserManager({
   automaticSilentRenew: false,
 });
 
+const ERROR_PARAM = "error";
+
+/** The sign-in page, with the reason why the last sign-in failed. */
+export function signInErrorPath(message: string): string {
+  return `/sign-in?${new URLSearchParams({ [ERROR_PARAM]: message }).toString()}`;
+}
+
+export function signInErrorOf(searchParams: Readonly<URLSearchParams>): string | null {
+  return searchParams.get(ERROR_PARAM);
+}
+
 export async function signIn(): Promise<void> {
   await userManager.signinRedirect();
 }

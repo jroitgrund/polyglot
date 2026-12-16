@@ -1,5 +1,5 @@
 import { type LoaderFunctionArgs, redirect } from "react-router";
-import { completeSignIn, currentSession, isSignInCallback } from "./auth/auth.ts";
+import { completeSignIn, currentSession, isSignInCallback, signInErrorPath } from "./auth/auth.ts";
 import { catalogDeck } from "./core/catalog.ts";
 import type { Deck, DeckInfo } from "./core/deck.ts";
 import type { Scheduler } from "./core/fsrs.ts";
@@ -26,9 +26,7 @@ export async function deckListLoader({
   // Google redirects back to `/` after sign-in.
   if (isSignInCallback(url.search)) {
     const result = await completeSignIn(url.href);
-    return result.kind === "signedIn"
-      ? redirect("/")
-      : redirect(`/sign-in?${new URLSearchParams({ error: result.message }).toString()}`);
+    return result.kind === "signedIn" ? redirect("/") : redirect(signInErrorPath(result.message));
   }
   const email = await startApp();
   if (email === undefined) {

@@ -69,8 +69,8 @@ user and its tokens in `localStorage`, so the session survives a reload.
 
 Google lets the user refuse a scope on the consent screen. If the granted scopes do not include
 `drive.appdata`, the sign-in fails: the app deletes the tokens (`storeUser(null)`, which fires no
-`userUnloaded` event) and shows `/sign-in` with the error. A failed code exchange also shows
-`/sign-in` with the error.
+`userUnloaded` event) and shows `/sign-in` with the error. A failed code exchange, and a sign-in that
+cannot reach Google, also show `/sign-in` with the error.
 
 `authorizedFetch` in `src/auth/auth.ts` sends every Drive request:
 

@@ -1,10 +1,13 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { DeckListPage } from "./DeckListPage.tsx";
 import { ErrorPage, SignInPage } from "./pages.tsx";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 test("shows the sign-in button", async () => {
   const Stub = createRoutesStub([{ path: "/sign-in", Component: SignInPage }]);
@@ -17,6 +20,14 @@ test("shows why the last sign-in failed", async () => {
   const Stub = createRoutesStub([{ path: "/sign-in", Component: SignInPage }]);
   render(<Stub initialEntries={["/sign-in?error=access_denied"]} />);
   expect((await screen.findByRole("alert")).textContent).toBe("Sign-in failed: access_denied");
+});
+
+test("shows an error when the sign-in cannot reach Google", async () => {
+  vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+  const Stub = createRoutesStub([{ path: "/sign-in", Component: SignInPage }]);
+  render(<Stub initialEntries={["/sign-in"]} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Sign in with Google" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("Sign-in failed: Failed to fetch");
 });
 
 test("shows the signed-in user, and the decks to add before the first deck", async () => {
