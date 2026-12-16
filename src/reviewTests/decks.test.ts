@@ -12,7 +12,7 @@ import {
   downloadedFraction,
   pathDeckId,
 } from "../core/deckFiles.ts";
-import { defined, loadDeck } from "./simulation.ts";
+import { DECK_ID, defined, HEADER, loadDeck, rowId } from "./simulation.ts";
 
 async function fetchDeckCsv({ id, version }: DeckInfo): Promise<string> {
   const url = deckFileUrl(deckFilePath(id, cardsFile(version)));
@@ -48,14 +48,25 @@ describe.each(DECKS)("deck $name", ({ id, version, cardCount }) => {
     expect(files.map((file) => deckFilePathOf(deckFileUrl(file)))).toEqual(files);
   });
 
-  test("downloads only the files that the cache does not have", () => {
-    const [cards, ...audio] = files;
-    const state = downloadState(files, new Set([defined(cards)]));
-    expect(state).toEqual({ kind: "incomplete", missing: audio, total: files.length });
-    expect(downloadedFraction(state, 0)).toBe(1 / files.length);
-    expect(downloadedFraction(state, audio.length)).toBe(1);
-    expect(downloadState(files, new Set(files))).toEqual({
-      kind: "downloaded",
+  test("is downloaded when the cache has all its files", () => {
+    expect(downloadState(files, new Set())).toEqual({
+      kind: "incomplete",
+      missing: files,
+      total: files.length,
     });
+    expect(downloadState(files, new Set(files))).toEqual({ kind: "downloaded" });
   });
+});
+
+test("a download fetches only the files that the cache does not have", () => {
+  const deck = loadDeck(
+    [HEADER, `${rowId(0)},say,hello,,salam,,a0`, `${rowId(1)},say,water,,lma,,a1`].join("\n"),
+  );
+  const files = deckFiles(DECK_ID, 1, deck);
+  const [cards, ...audio] = files;
+  const state = downloadState(files, new Set([defined(cards)]));
+  expect(audio).toHaveLength(2);
+  expect(state).toEqual({ kind: "incomplete", missing: audio, total: 3 });
+  expect(downloadedFraction(state, 0)).toBe(1 / 3);
+  expect(downloadedFraction(state, 2)).toBe(1);
 });

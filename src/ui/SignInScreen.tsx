@@ -13,7 +13,7 @@ export function SignInScreen({
         <img className="scr-mark" src="/favicon.svg" alt="" />
         <div>
           <h1 className="scr-wordmark">Polyglot</h1>
-          <p className="scr-subtitle">Language decks with audio, reviewed a little every day.</p>
+          <p className="scr-subtitle">Language decks, reviewed a little every day.</p>
         </div>
         {error === null ? undefined : (
           <p className="scr-error" role="alert">

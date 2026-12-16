@@ -323,20 +323,20 @@ Each value of `cards` is one card:
 
 ### The Sinhala deck
 
-The Sinhala deck teaches spoken Sinhala to a French speaker, in 36 lessons of 20 cards, one for
-each day. Its sources and its build live in `decks/sources/sinhala/`, which git ignores with the
-rest of `decks/`. `uv run build.py` there writes `decks/<deck UUID>/`. `DESIGN.md` there records
-its decisions.
+The Sinhala deck teaches spoken Sinhala to a French speaker, in 36 lessons of 20 to 24 cards. Its
+sources and its build live in `decks/sources/sinhala/`, which git ignores with the rest of `decks/`.
+`uv run build.py` there writes `decks/<deck UUID>/`. `DESIGN.md` there records its decisions.
 
-| Row      | `cards`      | Native | Foreign                                    |
-| -------- | ------------ | ------ | ------------------------------------------ |
-| word     | `read say`   | French | ASCII of the Sinhala, audio                |
-| sentence | `listen say` | French | ASCII of the Sinhala, audio; note: grammar |
+| Row      | `cards`    | Native | Foreign                                                         |
+| -------- | ---------- | ------ | --------------------------------------------------------------- |
+| word     | `read say` | French | ASCII of the Sinhala; note: French respelling, grammar or sound |
+| sentence | `read say` | French | ASCII of the Sinhala; note: French respelling, grammar or sound |
 
 - The row UUID is the UUID v5 of the row key in the content, with the deck UUID as the namespace.
   So a new build keeps the review progress of each row.
-- The foreign side shows plain ASCII. The audio comes from the Sinhala script, through Azure
-  Speech.
+- The deck has no audio. The first line of the foreign note is a respelling that a French speaker
+  reads aloud, for example `[ éé-keu ya-tou-rak ]` for `eeka yathurak`. The build makes it from the
+  Sinhala script.
 - A grammar note goes on the foreign side, because a `say` prompt shows the native side.
 
 ## Review
