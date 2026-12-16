@@ -45,6 +45,13 @@ describe("review ahead", () => {
     expect(session(deck, second.progress, at(2, 22)).moreAhead).toBe(0);
   });
 
+  test("shows its cards before the cards that are due again today", () => {
+    const added = reviewAhead(deck, afterDay2, at(2, 20));
+    const [forgotten, ...others] = session(deck, added, at(2, 20)).queue;
+    const afterForgot = answer(scheduler, added, defined(forgotten), "forgot", at(2, 20));
+    expect(session(deck, afterForgot, at(2, 20)).queue).toEqual([...others, forgotten]);
+  });
+
   test("keeps the cards that the user did not answer for today only", () => {
     const added = reviewAhead(deck, afterDay2, at(2, 20));
     const end = dayOf(at(3)).end;

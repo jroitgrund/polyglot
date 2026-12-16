@@ -46,6 +46,19 @@ describe("deck counts", () => {
     expect(counts.known).toBeGreaterThan(0);
     expect(counts.new + counts.learning + counts.known).toBe(30);
   });
+
+  test("counts a card scheduled 20 days ahead as learning", () => {
+    const { progress } = lastDay(studyDays(deck, 4));
+    const card = defined(
+      deck.cards.find(({ id }) => progress.cards[id]?.fsrs.scheduledDays === 20),
+      "card scheduled 20 days ahead",
+    );
+    expect(deckCounts({ ...deck, cards: [card] }, progress)).toEqual({
+      new: 0,
+      learning: 1,
+      known: 0,
+    });
+  });
 });
 
 /** The cards that the user answered at least once, with their due dates. */

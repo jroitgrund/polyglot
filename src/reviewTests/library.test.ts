@@ -14,7 +14,7 @@ import {
   EMPTY_DECK_PROGRESS,
   mergeProgress,
 } from "../core/progress.ts";
-import { addNewCards, answer } from "../core/session.ts";
+import { addNewCards, answer, reviewAhead } from "../core/session.ts";
 import {
   at,
   DECK_ID,
@@ -65,10 +65,23 @@ function entry(progress: DeckProgress, generation = 1) {
 
 // Both devices start from the same synced progress, then study offline on day 3.
 const deck = deckOf(80, () => ["say"]);
-const synced = lastDay(studyDays(deck, 2)).progress;
+const firstDays = studyDays(deck, 2);
+const synced = lastDay(firstDays).progress;
 const morning = study(deck, synced, at(3, 9), forgetAt(0));
 const evening = study(deck, addNewCards(synced, at(3, 20)), at(3, 20), forgetAt(1));
 const nextDay = study(deck, synced, at(4)).progress;
+
+// The second device did not sync on day 2, so "Review ahead" adds other cards on it.
+const aheadOnFirst = reviewAhead(deck, morning.progress, at(3, 21));
+const aheadOnSecond = reviewAhead(
+  deck,
+  study(deck, defined(firstDays[0]).progress, at(3, 20)).progress,
+  at(3, 21),
+);
+
+const sameCard = defined(deck.cards[0]);
+const forgotAtNine = answer(scheduler, synced, sameCard, "forgot", at(3, 9));
+const rememberedAtNine = answer(scheduler, synced, sameCard, "remembered", at(3, 9));
 
 describe("merge of the progress of two devices", () => {
   const merged = mergeProgress(morning.progress, evening.progress);
@@ -91,6 +104,14 @@ describe("merge of the progress of two devices", () => {
         defined(evening.answers[1]).card.id,
       ]),
     });
+  });
+
+  test("combines the review-ahead cards of both devices", () => {
+    const first = defined(aheadOnFirst.today?.ahead);
+    const second = defined(aheadOnSecond.today?.ahead);
+    expect(mergeProgress(aheadOnFirst, aheadOnSecond).today?.ahead).toEqual(
+      cardSet([...first, ...second]),
+    );
   });
 
   test("keeps the later day", () => {
@@ -128,6 +149,10 @@ describe("merge of the libraries of two devices", () => {
     { [DECK_ID]: entry(morning.progress) },
     { [DECK_ID]: entry(evening.progress), [OTHER_DECK_ID]: entry(synced) },
     { [DECK_ID]: entry(nextDay) },
+    { [DECK_ID]: entry(aheadOnFirst) },
+    { [DECK_ID]: entry(aheadOnSecond) },
+    { [DECK_ID]: entry(forgotAtNine) },
+    { [DECK_ID]: entry(rememberedAtNine) },
     { [DECK_ID]: { generation: 1, removed: true } },
     { [DECK_ID]: entry(EMPTY_DECK_PROGRESS, 2) },
     { [DECK_ID]: { generation: 2, removed: true } },

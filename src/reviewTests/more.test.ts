@@ -1,9 +1,24 @@
 import { addMinutes } from "date-fns";
-import { range } from "es-toolkit";
+import { range, uniqBy } from "es-toolkit";
 import { describe, expect, test } from "vitest";
+import type { Card } from "../core/deck.ts";
 import { EMPTY_DECK_PROGRESS } from "../core/progress.ts";
-import { addNewCards, session } from "../core/session.ts";
-import { at, deckOf, ids, inTimeZone, lastDay, study, studyDays } from "./simulation.ts";
+import { addNewCards, reviewAhead, session } from "../core/session.ts";
+import {
+  at,
+  deckOf,
+  defined,
+  dueAt,
+  ids,
+  inTimeZone,
+  lastDay,
+  study,
+  studyDays,
+} from "./simulation.ts";
+
+function onePerRow(queue: readonly Card[]): readonly Card[] {
+  return uniqBy(queue, (card) => card.row.id);
+}
 
 describe("siblings", () => {
   const deck = deckOf(10, () => ["read", "listen", "say"]);
@@ -17,9 +32,30 @@ describe("siblings", () => {
     ]);
   });
 
+  test("do not show together when one is due and the other is new", () => {
+    const [read] = deck.cards;
+    const { progress } = defined(history[0]);
+    const dueDay = dueAt(progress, defined(read));
+    const { queue } = session(deck, progress, dueDay);
+    expect(queue).toContain(read);
+    expect(queue).toEqual(onePerRow(queue));
+  });
+
   test("do not show together through more new cards", () => {
     const more = addNewCards(lastDay(history).progress, at(3, 20));
     expect(session(deck, more, at(3, 20)).queue).toEqual([]);
+  });
+});
+
+describe("siblings of cards due on different days", () => {
+  const deck = deckOf(60, () => ["read", "listen", "say"]);
+  const history = studyDays(deck, 30);
+
+  test("do not show together through review ahead", () => {
+    const queues = history.map(
+      ({ day, before }) => session(deck, reviewAhead(deck, before, at(day)), at(day)).queue,
+    );
+    expect(queues).toEqual(queues.map((queue) => onePerRow(queue)));
   });
 });
 
