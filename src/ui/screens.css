@@ -53,6 +53,22 @@
   animation: scr-spin 900ms linear infinite;
 }
 
+/* A fast start shows no spinner. */
+.scr-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 15px;
+  animation: scr-appear 240ms var(--ease-out) 400ms backwards;
+}
+
+@keyframes scr-appear {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes scr-spin {
   to {
     transform: rotate(1turn);
@@ -229,8 +245,22 @@
   height: 96px;
 }
 
+.scr-failure {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.scr-failure-title {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+
 .scr-error {
   max-width: 32ch;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
   color: var(--coral-ink);
   font-size: 15px;
 }

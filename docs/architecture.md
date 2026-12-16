@@ -122,7 +122,11 @@ each would overwrite the changes of the other.
 - `/sign-in`, the "Sign in with Google" button, and the error of the last sign-in. If a user is
   signed in, the loader redirects to `/`.
 
-If a loader throws, the route shows "The app could not start" with the error.
+Until the first loader ends, the route shows the mark, the wordmark and "Loading…" with a spinner. The
+spinner appears after 400 ms, so a fast start does not show it.
+
+If a loader throws, the route shows "The app could not start" with the error, and "Try again", which
+reloads the page.
 
 "Sign out" deletes the stored tokens. oidc-client-ts then fires `userUnloaded`, and the app goes to
 `/sign-in`. The local copy of the data stays, so the same account finds it at the next sign-in.
@@ -164,8 +168,8 @@ Sync between devices:
   sync merges them in again.
 - If Drive cannot be reached at start, the app starts from the local copy. If the device has no
   local copy, the app does not start: it shows "The app could not start" with the error of the
-  sync, and the next navigation or reload tries again. A start from the default data would let the next change erase the Drive
-  file.
+  sync, and "Try again". A start from the default data would show each card as new. The answer to
+  such a card is the latest one, so the merge would replace the progress of the card in Drive.
 - A Drive file or local copy of an older version goes through the [migrations](#migrations) when the
   app reads it, so the merge sees only data of the current version.
 - A Drive file or local copy that does not parse, or whose version has no migration, counts as no

@@ -35,6 +35,11 @@ export function SignInPage() {
   );
 }
 
+// An installed PWA has no reload button.
+function reloadApp(): void {
+  window.location.reload();
+}
+
 export function ErrorPage() {
   const error = useRouteError();
   const message = isRouteErrorResponse(error)
@@ -42,7 +47,7 @@ export function ErrorPage() {
     : errorMessage(error);
   return (
     <AppFrame>
-      <ErrorScreen message={`The app could not start: ${message}`} />
+      <ErrorScreen title="The app could not start" detail={message} onRetry={reloadApp} />
     </AppFrame>
   );
 }

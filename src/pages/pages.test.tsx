@@ -53,6 +53,7 @@ test("shows why the app could not start", async () => {
   ]);
   render(<Stub initialEntries={["/"]} />);
   expect((await screen.findByRole("alert")).textContent).toBe(
-    "The app could not start: Drive API returned 403",
+    "The app could not startDrive API returned 403",
   );
+  expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
 });

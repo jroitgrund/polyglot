@@ -38,8 +38,8 @@ export function createSyncStorage(onSynced: (data: AppData) => void): PersistSto
         writeLocalCopy(synced);
         return start(synced);
       } catch (error) {
-        // With no local copy, there is no true data to start from. A start from the default data
-        // would let the next change erase the Drive file.
+        // With no local copy, the app would show each card as new. The answer to such a card is the
+        // latest one, so the merge would replace the progress of the card in Drive.
         if (local === undefined) {
           throw new Error(
             `This device has no copy of your data, and the sync with Google Drive failed: ${errorMessage(error)}`,
