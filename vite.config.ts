@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { execFileSync } from "node:child_process";
 import { minimal2023Preset } from "@vite-pwa/assets-generator/config";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
@@ -7,11 +8,18 @@ import { VitePWA } from "vite-plugin-pwa";
 // `--ground` of src/ui/tokens.css, in sRGB, because the manifest and the PNG icons take no oklch.
 const GROUND = "#f7f6fa";
 
+const BUILD_COMMIT = execFileSync("git", ["rev-parse", "--short=7", "HEAD"], {
+  encoding: "utf8",
+}).trim();
+
 export default defineConfig({
+  define: { BUILD_COMMIT: JSON.stringify(BUILD_COMMIT) },
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",
+      // The app decides when a new build activates, and registers the service worker itself
+      // (src/appUpdate.ts).
+      registerType: "prompt",
       injectRegister: false,
       devOptions: { enabled: false },
       pwaAssets: {

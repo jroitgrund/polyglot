@@ -5,6 +5,8 @@ import { AppLayout, ErrorPage, SignInPage } from "./pages/pages.tsx";
 import { ReviewPage } from "./pages/ReviewPage.tsx";
 import { LoadingScreen } from "./ui/StatusScreens.tsx";
 
+export const REVIEW_PATH = "/review/:deckId";
+
 export const routes: RouteObject[] = [
   {
     Component: AppLayout,
@@ -17,7 +19,7 @@ export const routes: RouteObject[] = [
         HydrateFallback: LoadingScreen,
       },
       {
-        path: "/review/:deckId",
+        path: REVIEW_PATH,
         loader: reviewLoader,
         Component: ReviewPage,
         HydrateFallback: LoadingScreen,

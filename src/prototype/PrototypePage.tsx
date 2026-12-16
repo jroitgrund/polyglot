@@ -29,6 +29,7 @@ const SCREENS = [
   "decks-confirm",
   "decks-empty",
   "decks-offline",
+  "decks-updating",
   "review",
   "done",
   "other-tab",
@@ -49,6 +50,7 @@ const GALLERY: readonly { readonly label: string; readonly query: string }[] = [
   { label: "Deck list, confirm the removal", query: "s=decks-confirm" },
   { label: "Deck list, first visit", query: "s=decks-empty" },
   { label: "Deck list, offline", query: "s=decks-offline" },
+  { label: "Deck list, app update", query: "s=decks-updating" },
   { label: "Review, first card", query: "s=review&card=0&hints=1" },
   { label: "Review, first card revealed", query: "s=review&card=0&revealed=1&hints=1" },
   { label: "Review, say card", query: "s=review&card=0" },
@@ -68,6 +70,7 @@ const EDIT: DeckListMode = { kind: "edit" };
 const CONFIRM: DeckListMode = { kind: "confirmRemove", deckId: levantine.id };
 
 const EMAIL = "learner@example.com";
+const BUILD = "864257f";
 
 function noop(): void {
   // The prototype has no logic behind this action.
@@ -98,6 +101,7 @@ const RENDER: Readonly<Record<Screen, (nav: Nav) => ReactNode>> = {
   "decks-offline": (nav) => (
     <PrototypeDeckList mode={BROWSE} decks={myDecks} nav={nav} online={false} />
   ),
+  "decks-updating": (nav) => <PrototypeDeckList mode={BROWSE} decks={myDecks} nav={nav} updating />,
   "decks-edit": (nav) => <PrototypeDeckList mode={EDIT} decks={myDecks} nav={nav} />,
   "decks-confirm": (nav) => <PrototypeDeckList mode={CONFIRM} decks={myDecks} nav={nav} />,
   "decks-empty": (nav) => <PrototypeDeckList mode={BROWSE} decks={NO_DECKS} nav={nav} />,
@@ -122,13 +126,22 @@ function PrototypeDeckList({
   decks,
   nav,
   online = true,
-}: Readonly<{ mode: DeckListMode; decks: readonly MyDeck[]; nav: Nav; online?: boolean }>) {
+  updating = false,
+}: Readonly<{
+  mode: DeckListMode;
+  decks: readonly MyDeck[];
+  nav: Nav;
+  online?: boolean;
+  updating?: boolean;
+}>) {
   return (
     <DeckListScreen
       myDecks={decks}
       availableDecks={availableDecks}
       email={EMAIL}
+      build={BUILD}
       online={online}
+      updating={updating}
       mode={mode}
       actions={nav.deckList}
     />

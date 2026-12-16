@@ -19,12 +19,18 @@ export function Title({ title, subtitle }: Readonly<{ title: string; subtitle?: 
   );
 }
 
-/** The mark and the wordmark at the top of the deck list. */
-export function Masthead() {
+/** The mark and the wordmark at the top of the deck list, and the download of a new build. */
+export function Masthead({ updating }: Readonly<{ updating: boolean }>) {
   return (
     <header className="scr-masthead">
       <img className="scr-masthead-mark" src="/favicon.svg" alt="" />
       <h1 className="scr-wordmark">Polyglot</h1>
+      {updating ? (
+        <output className="scr-updating">
+          <span className="scr-spinner" aria-hidden="true" />
+          Updating…
+        </output>
+      ) : undefined}
     </header>
   );
 }

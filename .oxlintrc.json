@@ -55,11 +55,11 @@
           {
             "from": "package",
             "package": "react-router",
-            "name": "LoaderFunctionArgs"
+            "name": ["LoaderFunctionArgs", "RouterState"]
           },
           {
             "from": "lib",
-            "name": ["Date", "Cache", "Request", "ReadonlySet", "Blob"]
+            "name": ["Date", "Cache", "Request", "ReadonlySet", "Blob", "ServiceWorkerRegistration"]
           },
           {
             "from": "package",

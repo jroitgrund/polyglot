@@ -15,21 +15,25 @@ export function DeckListScreen({
   myDecks,
   availableDecks,
   email,
+  build,
   online,
+  updating,
   mode,
   actions,
 }: Readonly<{
   myDecks: readonly MyDeck[];
   availableDecks: readonly AvailableDeck[];
   email: string;
+  build: string;
   online: boolean;
+  updating: boolean;
   mode: DeckListMode;
   actions: DeckListActions;
 }>) {
   return (
     <Screen>
       <Content>
-        <Masthead />
+        <Masthead updating={updating} />
         {online ? undefined : (
           <OfflineNote>
             You are offline. Your progress syncs when you are back online. You can add a deck only
@@ -48,6 +52,7 @@ export function DeckListScreen({
         )}
         <footer className="scr-account">
           <span className="scr-account-email">{email}</span>
+          <span className="scr-account-build">{build}</span>
           <button type="button" className="scr-link" onClick={actions.onSignOut}>
             Sign out
           </button>

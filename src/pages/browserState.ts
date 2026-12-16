@@ -1,4 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useAppUpdate } from "../appUpdate.ts";
+import { BUILD } from "../build.ts";
 
 const TICK_MS = 60_000;
 
@@ -25,6 +27,11 @@ export function useNow(): Date {
  */
 export function useOnline(): boolean {
   return useSyncExternalStore(subscribe, () => navigator.onLine);
+}
+
+/** The build that the page runs, and whether the browser gets a newer one. */
+export function useBuild(): { readonly build: string; readonly updating: boolean } {
+  return { build: BUILD, updating: useAppUpdate((state) => state.update !== "none") };
 }
 
 function subscribe(onChange: () => void): () => void {

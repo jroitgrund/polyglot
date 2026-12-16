@@ -405,14 +405,21 @@ The app shows one deck at a time. Each deck has its own daily session.
 
 Updates:
 
-- The browser checks for a new `sw.js` at each navigation. The app routes in the client, so the
-  check runs at the start of the app.
-- A new build activates at once (`registerType: "autoUpdate"`). `src/main.tsx` registers the
-  service worker through `virtual:pwa-register`, which then reloads the page. Without the reload,
-  the page of the old build asks for its lazy chunks, which the new service worker deleted.
-- So the first start after a deploy shows the old build for a few seconds, then the new one. The
-  store writes each change to `localStorage` at once, so the reload loses at most the reveal of
-  the current card.
+- `src/appUpdate.ts` registers the service worker. It looks for a new `sw.js` at start, when the
+  user comes back to the app, and when the network is back.
+- The browser downloads the new build in the background, and the old build keeps working. The
+  deck list shows a spinner with "Updating…". If the download fails, the message goes away, and
+  the next check tries again.
+- A new service worker waits until no page uses the old one, unless it gets the message
+  `SKIP_WAITING`. `src/app.tsx` sends this message when the download is complete, no review is
+  open and no loader runs. A reload during a review would hide the answer of the card and stop the
+  audio. A reload during a loader could interrupt the sign-in.
+- When the new service worker activates, each open tab reloads, because the new service worker
+  deletes the lazy chunks of the old build. The store writes each change to `localStorage` at once,
+  so the reload loses no progress.
+- The footer of the deck list shows the short commit hash of the build. `vite.config.ts` reads it
+  from git at build time. So each push to `main` makes a new build, also a push that changes only
+  the docs.
 - A broken service worker can keep users on a broken build. The escape is a deploy with
   `selfDestroying: true`, which removes the service worker and its caches.
 
@@ -488,7 +495,7 @@ There is no page that shows a deck without its review, so the app has no deck pa
      It deletes the review progress of the deck, so a deck that the user adds again starts from
      zero. The deck sync then deletes the cards and the audio of the deck from the browser cache.
    - "Add a deck": only the decks that the user did not add, each with "Add".
-   - The email of the user and "Sign out".
+   - The email of the user, the commit hash of the build, and "Sign out".
 3. Review: one card at a time, then "Forgot" or "Remembered". The close button goes back to the
    deck list.
 4. Done for today: the cards reviewed today, the due cards of the next 7 days, "More new cards"
