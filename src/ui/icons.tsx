@@ -25,14 +25,6 @@ function Svg({
   );
 }
 
-export function ChevronLeftIcon({ size }: IconProps) {
-  return (
-    <Svg size={size}>
-      <path d="M15 5l-7 7 7 7" />
-    </Svg>
-  );
-}
-
 export function ChevronRightIcon({ size }: IconProps) {
   return (
     <Svg size={size}>

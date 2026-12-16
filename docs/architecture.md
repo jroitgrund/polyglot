@@ -531,8 +531,8 @@ There is no page that shows a deck without its review, so the app has no deck pa
 4. Done for today: the cards reviewed today, the due cards of the next 7 days, "More new cards"
    and "Review ahead". A tap on a deck with no cards left today opens this screen.
 
-The screens have no shared menu, tab bar or footer. Each screen has one back or close button at
-the top left.
+The screens have no shared menu, tab bar or footer. The review and "Done for today" have a close
+button at the top left.
 
 ## Code structure
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import "./controls.css";
-import { ChevronLeftIcon, CloseIcon } from "./icons.tsx";
+import { CloseIcon } from "./icons.tsx";
 
 /** Children go on the leading side, the title in the middle. */
 export function TopBar({ title, children }: Readonly<{ title?: string; children?: ReactNode }>) {
@@ -10,14 +10,6 @@ export function TopBar({ title, children }: Readonly<{ title?: string; children?
       <div className="ctl-top-title">{title}</div>
       <div />
     </header>
-  );
-}
-
-export function BackButton({ label, onClick }: Readonly<{ label: string; onClick: () => void }>) {
-  return (
-    <button type="button" className="ctl-icon-button" aria-label={label} onClick={onClick}>
-      <ChevronLeftIcon />
-    </button>
   );
 }
 

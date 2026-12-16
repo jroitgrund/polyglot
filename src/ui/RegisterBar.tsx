@@ -20,22 +20,3 @@ export function RegisterBar({ counts }: Readonly<{ counts: DeckCounts }>) {
     </div>
   );
 }
-
-export function RegisterLegend({ counts }: Readonly<{ counts: DeckCounts }>) {
-  return (
-    <p className="reg-legend">
-      <span>
-        <i className="reg-known" />
-        {counts.known} known
-      </span>
-      <span>
-        <i className="reg-learning" />
-        {counts.learning} learning
-      </span>
-      <span>
-        <i className="reg-new" />
-        {counts.new} new
-      </span>
-    </p>
-  );
-}

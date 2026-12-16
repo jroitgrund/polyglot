@@ -23,24 +23,3 @@
 .reg-new {
   background: var(--rule);
 }
-
-.reg-legend {
-  display: flex;
-  gap: 16px;
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.reg-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.reg-legend i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
