@@ -65,6 +65,11 @@
             "from": "package",
             "package": "react",
             "name": "ReactNode"
+          },
+          {
+            "from": "package",
+            "package": "zod",
+            "name": "ZodType"
           }
         ]
       }

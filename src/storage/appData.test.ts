@@ -1,13 +1,25 @@
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 import type { PressedButtons } from "../core/hints.ts";
 import { EMPTY_DECK_PROGRESS } from "../core/progress.ts";
 import {
   type AppData,
+  appDataSchema,
   DEFAULT_APP_DATA,
   parseAppData,
   planDriveSync,
   serializeAppData,
 } from "./appData.ts";
+import { APP_DATA_VERSION } from "./migrations/index.ts";
+
+// If this test fails, the saved format changed. Add a migration, so the version changes and the
+// new format gets its own snapshot. Do not update the snapshot of a deployed version.
+test("keeps the saved format of the current version", async () => {
+  const schema = z.toJSONSchema(appDataSchema, { io: "input" });
+  await expect(`${JSON.stringify(schema, null, 2)}\n`).toMatchFileSnapshot(
+    `migrations/schemas/v${String(APP_DATA_VERSION)}.snap`,
+  );
+});
 
 test("parses saved app data of a build with no hints", () => {
   expect(parseAppData('{"version":2,"decks":{}}')).toEqual({
@@ -20,12 +32,14 @@ test("rejects text that is not JSON", () => {
   expect(parseAppData("not json")).toEqual({ kind: "invalid" });
 });
 
-test("rejects data of an older version", () => {
+test("rejects data of a version with no migration", () => {
   expect(parseAppData('{"version":1,"decks":{}}')).toEqual({ kind: "invalid" });
 });
 
 test("recognizes data of a newer version", () => {
-  expect(parseAppData('{"version":3}')).toEqual({ kind: "newer" });
+  expect(parseAppData(JSON.stringify({ version: APP_DATA_VERSION + 1 }))).toEqual({
+    kind: "newer",
+  });
 });
 
 test("parses what it serializes", () => {
@@ -44,7 +58,7 @@ function withDecks(...deckIds: readonly string[]): AppData {
 
 function withPressed(pressedButtons: PressedButtons, ...deckIds: readonly string[]): AppData {
   return {
-    version: 2,
+    version: APP_DATA_VERSION,
     pressedButtons,
     decks: Object.fromEntries(
       deckIds.map((deckId) => [

@@ -164,8 +164,10 @@ Sync between devices:
   local copy, the app does not start: it shows "The app could not start" with the error of the
   sync, and the next navigation or reload tries again. A start from the default data would let the next change erase the Drive
   file.
-- A Drive file or local copy that does not parse, for example data of an older version, counts as
-  no data, and the sync writes over it.
+- A Drive file or local copy of an older version goes through the [migrations](#migrations) when the
+  app reads it, so the merge sees only data of the current version.
+- A Drive file or local copy that does not parse, or whose version has no migration, counts as no
+  data, and the sync writes over it.
 - A Drive file of a newer version stops the sync, and the sync writes nothing. The app then works
   from the local copy, with no sync, until a reload gets the newer build.
 
@@ -173,6 +175,22 @@ The data is `{ version: 2, decks, pressedButtons }`. `decks` holds an entry for 
 user added or removed, by deck UUID: `{ addedAt, progress }` or `{ removedAt }`. `pressedButtons`
 holds the review buttons that the user pressed at least once (see [Review](#review)). Data with no
 `pressedButtons` parses as an empty list.
+
+### Migrations
+
+Each change of the saved format makes a new version, with a migration from the version before it. So
+a new build keeps the data of an older build.
+
+- `src/storage/migrations/v<n>.ts` turns the JSON of version n into the JSON of version n + 1. Its
+  schema describes only the fields that change, and the other fields pass through. It imports
+  nothing from `src/core/`, so a later change of the core cannot break it.
+- `src/storage/migrations/index.ts` lists the migrations in order, from version 2, the oldest version
+  that the app reads. The current version is the last migration + 1, so nobody sets it by hand.
+- `parseAppData` in `src/storage/appData.ts` reads the version, runs each migration from that version
+  on, then parses the result with the current schema. The Drive file and the local copy both go
+  through it.
+- A test compares the JSON schema of the app data with the snapshot of the current version,
+  `src/storage/migrations/schemas/v<n>.snap`. So a change of the format with no migration fails CI.
 
 ### Merge
 

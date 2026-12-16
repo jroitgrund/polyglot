@@ -2,12 +2,11 @@ import { isEqual } from "es-toolkit";
 import { z } from "zod";
 import { mergePressedButtons, pressedButtonsSchema } from "../core/hints.ts";
 import { librarySchema, mergeLibrary } from "../core/library.ts";
+import { APP_DATA_VERSION, migrate } from "./migrations/index.ts";
 
 export const APP_DATA_FILE_NAME = "polyglot-data";
 
-const APP_DATA_VERSION = 2;
-
-const appDataSchema = z
+export const appDataSchema = z
   .object({
     version: z.literal(APP_DATA_VERSION),
     decks: librarySchema,
@@ -27,9 +26,9 @@ export const DEFAULT_APP_DATA: AppData = {
 };
 
 /**
- * - data: the text parses.
+ * - data: the text parses, after the migrations from its version to the current one.
  * - newer: a newer build wrote the text. This build must not write over it.
- * - invalid: the text does not parse, for example data of an older version.
+ * - invalid: the text does not parse, or its version is too old for the migrations.
  */
 export type ParsedAppData =
   | { readonly kind: "data"; readonly data: AppData }
@@ -38,14 +37,15 @@ export type ParsedAppData =
 
 export function parseAppData(text: string): ParsedAppData {
   const json = parseJson(text);
-  const result = appDataSchema.safeParse(json);
-  if (result.success) {
-    return { kind: "data", data: result.data };
+  const saved = versionSchema.safeParse(json);
+  if (!saved.success) {
+    return { kind: "invalid" };
   }
-  const version = versionSchema.safeParse(json);
-  return version.success && version.data.version > APP_DATA_VERSION
-    ? { kind: "newer" }
-    : { kind: "invalid" };
+  if (saved.data.version > APP_DATA_VERSION) {
+    return { kind: "newer" };
+  }
+  const result = appDataSchema.safeParse(migrate(json, saved.data.version));
+  return result.success ? { kind: "data", data: result.data } : { kind: "invalid" };
 }
 
 /**
