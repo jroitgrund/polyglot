@@ -70,8 +70,9 @@ export function forecast(deck: Deck, progress: DeckProgress, now: Date): readonl
 
 export function sessionResult(deck: Deck, progress: DeckProgress, now: Date): SessionResult {
   const day = currentDay(progress, now);
+  const forgotten = new Set(todayOf(progress, day).forgotten);
   return {
-    reviewed: deck.cards.filter((card) => answeredOn(progress, card, day)).length,
-    forgotten: todayOf(progress, day).forgotten.length,
+    reviewed: deck.cards.filter((card) => answeredOn(progress.cards[card.id], day)).length,
+    forgotten: deck.cards.filter((card) => forgotten.has(card.id)).length,
   };
 }

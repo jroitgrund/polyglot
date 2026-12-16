@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { DeckInfo } from "../core/deck.ts";
+import type { Card, Deck, DeckInfo } from "../core/deck.ts";
 import { cachedVersionNumbers, cardsFile, deckFiles } from "../core/deckFiles.ts";
 import {
   type DeckDownload,
@@ -12,10 +12,21 @@ import {
   runningDownload,
 } from "../core/deckSync.ts";
 import { type CachedVersion, deckVersionState, unusedFiles } from "../core/deckVersions.ts";
-import { deckCounts } from "../core/overview.ts";
-import { EMPTY_DECK_PROGRESS } from "../core/progress.ts";
-import { session } from "../core/session.ts";
-import { at, DECK_ID, HEADER, ids, loadDeck, rowId, study } from "./simulation.ts";
+import { deckCounts, sessionResult } from "../core/overview.ts";
+import type { Grade } from "../core/fsrs.ts";
+import { type DeckProgress, EMPTY_DECK_PROGRESS } from "../core/progress.ts";
+import { answer, session } from "../core/session.ts";
+import {
+  at,
+  DECK_ID,
+  deckOf,
+  HEADER,
+  ids,
+  loadDeck,
+  rowId,
+  scheduler,
+  study,
+} from "./simulation.ts";
 
 const info: DeckInfo = {
   id: DECK_ID,
@@ -169,5 +180,49 @@ describe("the update", () => {
     const { progress } = study(v1.deck, EMPTY_DECK_PROGRESS, at(1));
     expect(deckCounts(v2.deck, progress)).toEqual({ new: 1, learning: 2, known: 0 });
     expect(ids(session(v2.deck, progress, at(1, 12)).queue)).toEqual([`${rowId(3)}/say`]);
+  });
+});
+
+describe("an update that removes cards answered today", () => {
+  const deck = deckOf(60, () => ["say"]);
+  // On day 20, the 20 cards of day 1 are due, so the session has 20 reviews and 20 new cards.
+  const learned = study(deck, EMPTY_DECK_PROGRESS, at(1)).progress;
+  const now = at(20);
+  const firstHalf = session(deck, learned, now).queue.slice(0, 20);
+  const isNew = (card: Card) => learned.cards[card.id] === undefined;
+  const without = (removed: readonly Card[]): Deck => {
+    const removedIds = new Set(ids(removed));
+    return { ...deck, cards: deck.cards.filter((card) => !removedIds.has(card.id)) };
+  };
+  const answerAll = (
+    cards: readonly Card[],
+    grade: Grade,
+    progress: DeckProgress = learned,
+  ): DeckProgress => {
+    const [card, ...rest] = cards;
+    return card === undefined
+      ? progress
+      : answerAll(rest, grade, answer(scheduler, progress, card, grade, now));
+  };
+
+  test.each([
+    { name: "new cards", removed: firstHalf.filter((card) => isNew(card)) },
+    { name: "reviews", removed: firstHalf.filter((card) => !isNew(card)) },
+  ])(
+    "keeps the order of the cards left, for $name",
+    ({ removed }: { readonly removed: readonly Card[] }) => {
+      const progress = answerAll(firstHalf, "remembered");
+      const before = session(deck, progress, now).queue;
+      expect(removed).toHaveLength(10);
+      expect(before.filter((card) => isNew(card))).toHaveLength(10);
+      expect(ids(session(without(removed), progress, now).queue)).toEqual(ids(before));
+    },
+  );
+
+  test("does not count their Forgot", () => {
+    const removed = firstHalf.slice(0, 5);
+    const progress = answerAll(removed, "forgot");
+    expect(sessionResult(deck, progress, now)).toEqual({ reviewed: 5, forgotten: 5 });
+    expect(sessionResult(without(removed), progress, now)).toEqual({ reviewed: 0, forgotten: 0 });
   });
 });

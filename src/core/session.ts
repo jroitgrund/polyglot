@@ -1,4 +1,4 @@
-import { sortBy, uniqBy } from "es-toolkit";
+import { partition, sortBy, uniqBy } from "es-toolkit";
 import type { Card, Deck } from "./deck.ts";
 import { type Day, dayOf, endOfDay } from "./day.ts";
 import type { Grade, Scheduler } from "./fsrs.ts";
@@ -90,15 +90,17 @@ function planDay(deck: Deck, progress: DeckProgress, day: Day): DayPlan {
 
   const rowsInSession = rowsOf([...repeats, ...reviews, ...ahead]);
   const unseen = onePerRow(withStatus("unseen").filter((card) => !rowsInSession.has(card.rowId)));
-  const introduced = introducedOn(progress, day);
-  const answered = cards.filter(
-    (card) => card.status === "repeat" || card.status === "done",
-  ).length;
-  const newLimit = Math.max(0, NEW_CARDS_PER_DAY + today.extraNew - introduced);
+  // An update can remove cards that the user answered today. They still count here, so the update
+  // adds no new cards and does not move the cards left.
+  const [answeredNew, answeredReviews] = partition(
+    Object.values(progress.cards).filter((card) => answeredOn(card, day)),
+    (card) => card.introducedAt >= day.start,
+  );
+  const newLimit = Math.max(0, NEW_CARDS_PER_DAY + today.extraNew - answeredNew.length);
   const queue = [
     ...mix(
-      { cards: reviews, answered: answered - introduced },
-      { cards: unseen.slice(0, newLimit), answered: introduced },
+      { cards: reviews, answered: answeredReviews.length },
+      { cards: unseen.slice(0, newLimit), answered: answeredNew.length },
     ),
     ...ahead,
     ...repeats,
@@ -135,7 +137,7 @@ interface Classified {
 }
 
 function classify(deck: Deck, progress: DeckProgress, day: Day): readonly Classified[] {
-  const answeredToday = (card: Card): boolean => answeredOn(progress, card, day);
+  const answeredToday = (card: Card): boolean => answeredOn(progress.cards[card.id], day);
   // A sibling gives the answer of the other, so a row shows at most one card per day.
   const rowsAnsweredToday = new Set(
     deck.cards.filter((card) => answeredToday(card)).map((card) => card.row.id),
@@ -159,8 +161,8 @@ function classify(deck: Deck, progress: DeckProgress, day: Day): readonly Classi
   });
 }
 
-export function answeredOn(progress: DeckProgress, card: Card, day: Day): boolean {
-  const lastReviewAt = progress.cards[card.id]?.fsrs.lastReviewAt ?? null;
+export function answeredOn(card: CardProgress | undefined, day: Day): boolean {
+  const lastReviewAt = card?.fsrs.lastReviewAt ?? null;
   return lastReviewAt !== null && lastReviewAt >= day.start;
 }
 
@@ -183,10 +185,6 @@ export function todayOf(progress: DeckProgress, day: Day): Today {
   return progress.today !== null && progress.today.day === day.key
     ? progress.today
     : { day: day.key, start: day.start, extraNew: 0, ahead: [], forgotten: [] };
-}
-
-function introducedOn(progress: DeckProgress, day: Day): number {
-  return Object.values(progress.cards).filter((card) => card.introducedAt >= day.start).length;
 }
 
 function cardsOf(cards: readonly Classified[]): readonly Card[] {

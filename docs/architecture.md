@@ -276,8 +276,10 @@ Prebuilt decks are not user state.
   `cards-3.csv`. The versions share the audio files that did not change.
 - The row ID says which card of a new version continues an old one. A row that keeps its ID keeps
   its progress, also if its text, note or recording changes. A row with a new ID starts from zero.
-  The progress of a removed row stays in the user data, and the app never reads it. So an update
-  does not write to the user data.
+  The progress of a removed row stays in the user data, so an update does not write to the user
+  data. The app reads it only to count the cards answered today, for the daily limit and for the
+  place of each card in the session. So an update adds no new cards and keeps the order of the
+  cards left.
 - A removed row ID is never used again, because the new row would get the progress of the old one.
 - A version is complete when the cache holds its cards file and all its audio. The app uses the
   newest complete version, up to the version of the catalog. `deckVersionState` in
