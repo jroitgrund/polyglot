@@ -10,13 +10,14 @@ import {
   todayCounts,
 } from "../core/overview.ts";
 import { type DeckProgress, EMPTY_DECK_PROGRESS } from "../core/progress.ts";
-import { answer, session } from "../core/session.ts";
+import { addNewCards, answer, session } from "../core/session.ts";
 import {
   at,
   deckOf,
   defined,
   dueAt,
   type Grader,
+  inTimeZone,
   lastDay,
   newFlags,
   scheduler,
@@ -115,6 +116,40 @@ describe("forecast", () => {
 
   test("counts the cards of the first session in the first week", () => {
     expect(sum(days.map(({ due }) => due))).toBe(20);
+  });
+});
+
+function inNewYork<T>(run: () => T): T {
+  return inTimeZone("America/New_York", run);
+}
+
+describe("a time zone change that moves the local day back", () => {
+  const deck = deckOf(60, () => ["say"]);
+  const evening = study(deck, EMPTY_DECK_PROGRESS, at(1, 20)).progress;
+  const { progress } = study(deck, evening, at(2, 5));
+  // 23:30 on January 1 in New York.
+  const landed = new Date("2026-01-02T04:30:00Z");
+
+  test("keeps the result of the stored day", () => {
+    expect(inNewYork(() => sessionResult(deck, progress, landed))).toEqual({
+      reviewed: 20,
+      forgotten: 0,
+    });
+  });
+
+  test("adds 10 new cards at the first tap", () => {
+    const counts = inNewYork(() => todayCounts(deck, addNewCards(progress, landed), landed));
+    expect(counts.new).toBe(10);
+  });
+
+  test("starts the forecast on the day after the stored day", () => {
+    const days = inNewYork(() => forecast(deck, progress, landed));
+    expect(days.map(({ day }) => day.key)).toEqual(range(3, 10).map((day) => dayOf(at(day)).key));
+  });
+
+  test("keeps the result later on the same day, after the local day starts", () => {
+    const noon = new Date("2026-01-02T17:00:00Z");
+    expect(inNewYork(() => sessionResult(deck, progress, noon)).reviewed).toBe(20);
   });
 });
 

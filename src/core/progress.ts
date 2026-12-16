@@ -17,6 +17,11 @@ const todaySchema = z
   .object({
     /** The `Day.key` that the other fields belong to. */
     day: z.string(),
+    /**
+     * The `Day.start` of the day. It is saved because a time zone change moves the local start, and
+     * the answers given since the saved start must stay in the day.
+     */
+    start: dateSchema,
     /** The new cards that "More new cards" added to the daily limit. */
     extraNew: z.int().nonnegative(),
     /** The cards that "Review ahead" added, as a card set. */
@@ -87,7 +92,7 @@ function isLaterAnswer(a: CardProgress, b: CardProgress): boolean {
 
 /**
  * `extraNew` takes the larger value, not the sum: a sum counts one "More new cards" again at each
- * merge.
+ * merge. `start` takes the earlier time, so the day keeps the answers of both devices.
  */
 function mergeToday(a: Today | null, b: Today | null): Today | null {
   if (a === null || b === null) {
@@ -98,6 +103,7 @@ function mergeToday(a: Today | null, b: Today | null): Today | null {
   }
   return {
     day: a.day,
+    start: min([a.start, b.start]),
     extraNew: Math.max(a.extraNew, b.extraNew),
     ahead: cardSet([...a.ahead, ...b.ahead]),
     forgotten: cardSet([...a.forgotten, ...b.forgotten]),

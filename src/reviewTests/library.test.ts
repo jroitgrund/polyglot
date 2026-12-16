@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { dayOf } from "../core/day.ts";
 import {
   addDeck,
   isAdded,
@@ -21,6 +22,7 @@ import {
   deckOf,
   defined,
   type Grader,
+  inTimeZone,
   lastDay,
   scheduler,
   study,
@@ -69,6 +71,8 @@ const firstDays = studyDays(deck, 2);
 const synced = lastDay(firstDays).progress;
 const morning = study(deck, synced, at(3, 9), forgetAt(0));
 const evening = study(deck, addNewCards(synced, at(3, 20)), at(3, 20), forgetAt(1));
+// The same day, on a device in another time zone.
+const abroad = inTimeZone("America/New_York", () => study(deck, synced, at(3, 9))).progress;
 const nextDay = study(deck, synced, at(4)).progress;
 
 // The second device did not sync on day 2, so "Review ahead" adds other cards on it.
@@ -97,6 +101,7 @@ describe("merge of the progress of two devices", () => {
   test("combines the day of both devices", () => {
     expect(merged.today).toEqual({
       day: evening.progress.today?.day,
+      start: evening.progress.today?.start,
       extraNew: 10,
       ahead: [],
       forgotten: cardSet([
@@ -112,6 +117,10 @@ describe("merge of the progress of two devices", () => {
     expect(mergeProgress(aheadOnFirst, aheadOnSecond).today?.ahead).toEqual(
       cardSet([...first, ...second]),
     );
+  });
+
+  test("starts the day at the earlier start of the two time zones", () => {
+    expect(mergeProgress(abroad, evening.progress).today?.start).toEqual(dayOf(at(3)).start);
   });
 
   test("keeps the later day", () => {
@@ -148,6 +157,7 @@ describe("merge of the libraries of two devices", () => {
     {},
     { [DECK_ID]: entry(morning.progress) },
     { [DECK_ID]: entry(evening.progress), [OTHER_DECK_ID]: entry(synced) },
+    { [DECK_ID]: entry(abroad) },
     { [DECK_ID]: entry(nextDay) },
     { [DECK_ID]: entry(aheadOnFirst) },
     { [DECK_ID]: entry(aheadOnSecond) },

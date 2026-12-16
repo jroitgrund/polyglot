@@ -1,6 +1,6 @@
 import { sortBy, uniqBy } from "es-toolkit";
 import type { Card, Deck } from "./deck.ts";
-import { type Day, dayOf } from "./day.ts";
+import { type Day, dayOf, endOfDay } from "./day.ts";
 import type { Grade, Scheduler } from "./fsrs.ts";
 import { type CardProgress, cardSet, type DeckProgress, type Today } from "./progress.ts";
 
@@ -21,7 +21,7 @@ export interface Session {
 }
 
 export function session(deck: Deck, progress: DeckProgress, now: Date): Session {
-  const plan = planDay(deck, progress, dayOf(now));
+  const plan = planDay(deck, progress, currentDay(progress, now));
   return {
     queue: plan.queue,
     done: plan.done,
@@ -42,7 +42,7 @@ export function answer(
     fsrs: scheduler.review(current?.fsrs ?? null, card.id, grade, now),
     introducedAt: current?.introducedAt ?? now,
   };
-  const today = todayOf(progress, dayOf(now));
+  const today = todayOf(progress, currentDay(progress, now));
   return {
     cards: { ...progress.cards, [card.id]: next },
     today:
@@ -51,12 +51,12 @@ export function answer(
 }
 
 export function addNewCards(progress: DeckProgress, now: Date): DeckProgress {
-  const today = todayOf(progress, dayOf(now));
+  const today = todayOf(progress, currentDay(progress, now));
   return { ...progress, today: { ...today, extraNew: today.extraNew + MORE_CARDS } };
 }
 
 export function reviewAhead(deck: Deck, progress: DeckProgress, now: Date): DeckProgress {
-  const day = dayOf(now);
+  const day = currentDay(progress, now);
   const today = todayOf(progress, day);
   const added = planDay(deck, progress, day)
     .moreAhead.slice(0, MORE_CARDS)
@@ -164,15 +164,25 @@ export function answeredOn(progress: DeckProgress, card: Card, day: Day): boolea
   return lastReviewAt !== null && lastReviewAt >= day.start;
 }
 
-/** The fields of `progress.today` for `day`. They reset when a new day starts. */
 /**
+ * The day of the session at `now`. All the code that needs the day of a deck takes it from here.
+ *
  * The day never goes back. After a time zone change to the west, the local day can be the day
- * before the stored one: the stored day then stays, so its "more" cards and "Forgot" answers stay.
+ * before the stored one: the stored day then stays, so its answers and its "more" cards stay.
  */
+export function currentDay(progress: DeckProgress, now: Date): Day {
+  const local = dayOf(now);
+  const { today } = progress;
+  return today !== null && today.day >= local.key
+    ? { key: today.day, start: today.start, end: endOfDay(today.day) }
+    : local;
+}
+
+/** The fields of `progress.today` for the current day. They reset when a new day starts. */
 export function todayOf(progress: DeckProgress, day: Day): Today {
-  return progress.today !== null && progress.today.day >= day.key
+  return progress.today !== null && progress.today.day === day.key
     ? progress.today
-    : { day: day.key, extraNew: 0, ahead: [], forgotten: [] };
+    : { day: day.key, start: day.start, extraNew: 0, ahead: [], forgotten: [] };
 }
 
 function introducedOn(progress: DeckProgress, day: Day): number {

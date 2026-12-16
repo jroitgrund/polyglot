@@ -3,7 +3,7 @@ import { range } from "es-toolkit";
 import type { Deck } from "./deck.ts";
 import { type Day, dayOf } from "./day.ts";
 import type { DeckProgress } from "./progress.ts";
-import { answeredOn, session, todayOf } from "./session.ts";
+import { answeredOn, currentDay, session, todayOf } from "./session.ts";
 
 // A card is known once FSRS schedules it 3 weeks or more ahead, as a "mature" card in Anki.
 const KNOWN_DAYS = 21;
@@ -58,9 +58,9 @@ export function forecast(deck: Deck, progress: DeckProgress, now: Date): readonl
     const state = progress.cards[card.id];
     return state === undefined ? [] : [state.fsrs.dueAt];
   });
-  const today = dayOf(now);
-  return range(1, FORECAST_DAYS + 1).map((offset) => {
-    const day = dayOf(addDays(today.start, offset));
+  const tomorrow = currentDay(progress, now).end;
+  return range(FORECAST_DAYS).map((offset) => {
+    const day = dayOf(addDays(tomorrow, offset));
     return {
       day,
       due: dueDates.filter((dueAt) => dueAt >= day.start && dueAt < day.end).length,
@@ -69,7 +69,7 @@ export function forecast(deck: Deck, progress: DeckProgress, now: Date): readonl
 }
 
 export function sessionResult(deck: Deck, progress: DeckProgress, now: Date): SessionResult {
-  const day = dayOf(now);
+  const day = currentDay(progress, now);
   return {
     reviewed: deck.cards.filter((card) => answeredOn(progress, card, day)).length,
     forgotten: todayOf(progress, day).forgotten.length,

@@ -173,7 +173,7 @@ Sync between devices:
 - A Drive file of a newer version stops the sync, and the sync writes nothing. The app then works
   from the local copy, with no sync, until a reload gets the newer build.
 
-The data is `{ version: 3, decks, pressedButtons }`. `decks` holds an entry for each deck that the
+The data is `{ version: 4, decks, pressedButtons }`. `decks` holds an entry for each deck that the
 user added or removed, by deck UUID: `{ generation, progress }` or `{ generation, removed: true }`.
 The first "Add" of a deck gives generation 1. "Remove" keeps the generation, and an "Add" after a
 removal gives the next one. `pressedButtons` holds the review buttons that the user pressed at least
@@ -203,6 +203,9 @@ of the other examples, and run the tests to write the new snapshot.
 The migration from version 2 uses the time of each entry (`addedAt` or `removedAt`), in milliseconds,
 as its generation. So two devices that migrate their own copies keep the order of their entries.
 
+The migration from version 3 adds the start time of the day to `today`: 4 am of that day, in the time
+zone of the device.
+
 ### Merge
 
 The merge (`mergeLibrary` in `src/core/library.ts`, `mergeProgress` in `src/core/progress.ts`) is
@@ -219,9 +222,10 @@ number of times, and all devices converge to the same data. The rules:
 - Cards: the card with the later `fsrs.lastReviewAt` wins. `introducedAt` is the earlier of the
   two. If both devices answered the same card between two syncs, the older answer is lost, because
   the newer memory state did not see it.
-- `today`: the later day wins. On the same day, `ahead` and `forgotten` are the union, and
-  `extraNew` is the larger value. A sum would count one "More new cards" again at each merge. So
-  if both devices tapped "More new cards" on the same day, the merge keeps one of the two taps.
+- `today`: the later day wins. On the same day, `start` is the earlier of the two,
+  `ahead` and `forgotten` are the union, and `extraNew` is the larger value. A sum would count one
+  "More new cards" again at each merge. So if both devices tapped "More new cards" on the same day,
+  the merge keeps one of the two taps.
 - `ahead` and `forgotten` are card sets: sorted lists with no duplicates (`cardSet`). Two devices
   that hold the same set then hold the same list.
 - `pressedButtons`: the union, sorted. So a hint never shows again after the user pressed its
@@ -400,7 +404,9 @@ The app shows one deck at a time. Each deck has its own daily session.
     reviewed today do not show: a second "Remembered" on the same day gives too long an interval,
     as with siblings.
 - A day starts at 4 am local time. The day never goes back: after a time zone change to the west,
-  the session keeps the stored day until the local day reaches it.
+  the session keeps the stored day until the local day passes it. The progress saves the start time
+  of its day, so the answers given before the change still count for that day. `currentDay` in
+  `src/core/session.ts` returns the day of a deck, and all the code that needs the day uses it.
 - A card that fails often gets no special handling.
 - Audio plays when its side shows, with a replay button. A `read` or `listen` card plays it with
   the prompt, a `say` card at the reveal.

@@ -39,7 +39,7 @@
     "pressedButtons": ["forgot", "reveal"]
   },
   "migrated": {
-    "version": 3,
+    "version": 4,
     "decks": {
       "8b0f6f7e-3c39-4f5e-9a51-0c2b8a1d6e10": {
         "generation": 1767254400000,
@@ -65,6 +65,7 @@
           },
           "today": {
             "day": "2026-01-02",
+            "start": "2026-01-02T03:00:00.000Z",
             "extraNew": 10,
             "ahead": ["00000000-0000-4000-8000-000000000000/say"],
             "forgotten": ["00000000-0000-4000-8000-000000000000/say"]
