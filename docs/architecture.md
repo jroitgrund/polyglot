@@ -558,7 +558,8 @@ deck of the catalog from the bucket, and parses it. There are no unit tests of s
   `GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519_github_personal -o IdentitiesOnly=yes" git ...`.
 - Make small commits, with conventional commit messages and no scope.
 - `TODO.md` lists the work that is planned but not done.
-- `UP-TO-YOU.md` (local only, git ignores it) lists the actions that only the user can do.
+- `up-to-you/` (local only, git ignores it) holds what waits for the user, with one file for each
+  topic.
 
 ## Local development
 

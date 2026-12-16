@@ -31,7 +31,7 @@ dist-ssr
 !.env.example
 
 # actions for the user, local only
-UP-TO-YOU.md
+/up-to-you/
 
 # agent-browser profile with the signed-in Google session, local only
 .agent-browser-profile
