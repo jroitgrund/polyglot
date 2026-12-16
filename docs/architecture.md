@@ -153,7 +153,9 @@ Sync between devices:
 - A sync (`syncWithDrive`) reads the Drive file, merges it with the local copy, and writes the
   result to Drive if Drive lacks part of it. The store then gets the result, so it receives the
   changes of the other devices.
-- A sync runs at start, 2 seconds after the last change, and when the browser goes back online.
+- A sync runs at start, 2 seconds after the last change, when the user comes back to the app, and
+  when the browser goes back online. Before the start, no sync runs, because the local copy can
+  belong to another account.
   On each change, the storage writes the local copy at once.
 - The sync changes the store only if the result differs from it. Each change of the store starts
   a sync, so a change with no difference would make the syncs run forever.

@@ -9,11 +9,58 @@ const OWNER_KEY = "polyglot-owner";
 const SYNC_DELAY_MS = 2000;
 
 /**
- * Keeps a local copy, and syncs it with Drive at start, after each change and when the browser
- * goes back online. `onSynced` receives the result of each later sync, which can hold changes
- * from other devices.
+ * Keeps a local copy, and syncs it with Drive at start, after each change, when the user comes back
+ * to the app and when the browser goes back online. `onSynced` receives the result of each later
+ * sync, which can hold changes from other devices.
  */
 export function createSyncStorage(onSynced: (data: AppData) => void): PersistStorage<AppData> {
+  const scheduleSync = createSyncTimer(onSynced);
+  const syncNow = (): void => {
+    scheduleSync(0);
+  };
+  const syncWhenVisible = (): void => {
+    if (document.visibilityState === "visible") {
+      syncNow();
+    }
+  };
+  // Before the start, the local copy can belong to another account, so nothing must sync it.
+  const start = (state: AppData): StorageValue<AppData> => {
+    window.addEventListener("online", syncNow);
+    document.addEventListener("visibilitychange", syncWhenVisible);
+    return { state };
+  };
+
+  return {
+    getItem: async () => {
+      const local = readLocalCopy();
+      try {
+        const synced = await syncWithDrive(local ?? DEFAULT_APP_DATA);
+        writeLocalCopy(synced);
+        return start(synced);
+      } catch (error) {
+        // With no local copy, there is no true data to start from. A start from the default data
+        // would let the next change erase the Drive file.
+        if (local === undefined) {
+          throw new Error(
+            `This device has no copy of your data, and the sync with Google Drive failed: ${errorMessage(error)}`,
+            { cause: error },
+          );
+        }
+        return start(local);
+      }
+    },
+    setItem: (_name: string, value: Readonly<StorageValue<AppData>>) => {
+      writeLocalCopy(value.state);
+      scheduleSync(SYNC_DELAY_MS);
+    },
+    removeItem: () => {
+      window.localStorage.removeItem(LOCAL_COPY_KEY);
+    },
+  };
+}
+
+/** Returns a function that schedules a sync, and cancels the one that did not start yet. */
+function createSyncTimer(onSynced: (data: AppData) => void): (delayMs: number) => void {
   let syncTimer: ReturnType<typeof setTimeout> | undefined;
   let syncQueue = Promise.resolve();
 
@@ -24,43 +71,11 @@ export function createSyncStorage(onSynced: (data: AppData) => void): PersistSto
       console.warn(error);
     }
   };
-  const scheduleSync = (delayMs: number): void => {
+  return (delayMs) => {
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       syncQueue = syncQueue.then(sync);
     }, delayMs);
-  };
-
-  window.addEventListener("online", () => {
-    scheduleSync(0);
-  });
-
-  return {
-    getItem: async () => {
-      const local = readLocalCopy();
-      try {
-        const synced = await syncWithDrive(local ?? DEFAULT_APP_DATA);
-        writeLocalCopy(synced);
-        return { state: synced };
-      } catch (error) {
-        // With no local copy, there is no true data to start from. A start from the default data
-        // would let the next change erase the Drive file.
-        if (local === undefined) {
-          throw new Error(
-            `This device has no copy of your data, and the sync with Google Drive failed: ${errorMessage(error)}`,
-            { cause: error },
-          );
-        }
-        return { state: local };
-      }
-    },
-    setItem: (_name: string, value: Readonly<StorageValue<AppData>>) => {
-      writeLocalCopy(value.state);
-      scheduleSync(SYNC_DELAY_MS);
-    },
-    removeItem: () => {
-      window.localStorage.removeItem(LOCAL_COPY_KEY);
-    },
   };
 }
 
