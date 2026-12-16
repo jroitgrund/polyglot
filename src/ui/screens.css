@@ -59,18 +59,6 @@
   }
 }
 
-@keyframes scr-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scr-spinner {
-    animation: scr-pulse 2s ease-in-out infinite;
-  }
-}
-
 .scr-title {
   color: var(--ink);
   font-size: 32px;
